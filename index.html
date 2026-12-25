@@ -973,16 +973,27 @@
         }) || null;
       };
       // Voronoi nearest-village resolver so unnamed pins NEVER bleed into a neighboring village's tariff
-      const resolveVillageOwner = pt => {
+      const resolveVillageOwner = (pt, maxRadiusKm = 2.4) => {
         if (!pt) return null;
-        const exp = findExplicitVillage(pt);
-        if (exp) return exp;
         let nearest = null, bestD = Infinity;
         for (const v of allVillages) {
           const d = haversineKm(pt.lat, pt.lng, v.lat, v.lng);
           if (d < bestD) { bestD = d; nearest = v; }
         }
-        return (nearest && bestD <= 2.4) ? nearest : null;
+        // If user picked village explicitly from our list (pt.id matches), always trust it
+        if (pt.id && allVillages.some(v => v.id === pt.id)) {
+          return allVillages.find(v => v.id === pt.id);
+        }
+        const exp = findExplicitVillage(pt);
+        if (exp) {
+          const dExp = haversineKm(pt.lat, pt.lng, exp.lat, exp.lng);
+          // Anti-OSM mislabel guard: e.g. vul. Sadova north of Symoniv is mislabeled as Franivka (>2.6km away) while Symoniv is <1.8km
+          if (nearest && nearest.id !== exp.id && dExp > 2.6 && bestD <= 1.8) {
+            return nearest;
+          }
+          return exp;
+        }
+        return (nearest && bestD <= maxRadiusKm) ? nearest : null;
       };
 
       // Check fixed flat fare between Hoshcha and a village
@@ -996,7 +1007,7 @@
       const fInH = isHoshchaPt(from), tInH = isHoshchaPt(to);
       if ((fInH && !tInH) || (!fInH && tInH)) {
         const villagePt = fInH ? to : from;
-        const ownerV = resolveVillageOwner(villagePt);
+        const ownerV = resolveVillageOwner(villagePt, 2.4);
         if (ownerV) {
           const fp = Number(fixedMap[ownerV.id] || 0);
           if (fp > 0) {
