@@ -624,7 +624,7 @@
 
       { id: 'symoniv', name: 'с. Симонів', address: 'Гощанська громада', lat: 50.56889, lng: 26.63944, isLocal: false },
       { id: 'kurozvany', name: 'с. Курозвани', address: 'Гощанська громада', lat: 50.56972, lng: 26.74306, isLocal: false },
-      { id: 'franivka', name: 'с. Франівка', address: 'Гощанська громада', lat: 50.56333, lng: 26.70056, isLocal: false },
+      { id: 'franivka', name: 'с. Франівка', address: 'Гощанська громада', lat: 50.56328, lng: 26.68608, isLocal: false },
       { id: 'chudnytsia', name: 'с. Чудниця', address: 'Гощанська громада', lat: 50.63250, lng: 26.66111, isLocal: false },
       { id: 'krasnosillia', name: 'с. Красносілля', address: 'Гощанська громада', lat: 50.63917, lng: 26.70167, isLocal: false },
       { id: 'voskodavy', name: 'с. Воскодави', address: 'Гощанська громада', lat: 50.65278, lng: 26.64250, isLocal: false },
@@ -996,16 +996,17 @@
         return (nearest && bestD <= maxRadiusKm) ? nearest : null;
       };
 
+      const isResolving = Boolean((from && from._resolving) || (to && to._resolving));
       // Check fixed flat fare between Hoshcha and a village
       let fixedApplied = false, fixedVillageName = '', fixedBasePrice = 0;
       const fixedMap = state.driverConfig.fixedVillageFares || {};
       const isHoshchaPt = pt => {
         if (!pt) return false;
         if (findExplicitVillage(pt)) return false;
-        return Boolean(pt.isLocal || haversineKm(pt.lat, pt.lng, 50.59867, 26.67517) <= 1.9);
+        return Boolean(pt.isLocal || haversineKm(pt.lat, pt.lng, 50.59867, 26.67517) <= 1.75);
       };
       const fInH = isHoshchaPt(from), tInH = isHoshchaPt(to);
-      if ((fInH && !tInH) || (!fInH && tInH)) {
+      if (!isResolving && ((fInH && !tInH) || (!fInH && tInH))) {
         const villagePt = fInH ? to : from;
         const ownerV = resolveVillageOwner(villagePt, 2.4);
         if (ownerV) {
@@ -1776,17 +1777,24 @@
 
     async function pickMapPoint(lat, lng) {
       const target = state.paxPinTarget;
-      const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 2.6;
-      const nearest = findNearestPlace(lat, lng);
+      const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 1.75;
       const tempId = 'map_' + Date.now();
-      const pt = { id: tempId, name: `Визначаємо вулицю (${nearest.place.name})...`, address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', lat, lng, isLocal: isInHoshcha };
+      const pt = { id: tempId, name: 'Визначаємо адресу...', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', lat, lng, isLocal: isInHoshcha, _resolving: true };
       if (target === 'from') { state.paxFrom = pt; state.paxPinTarget = 'to'; }
       else { state.paxTo = pt; }
       fetchOsrmRoute();
       renderUI(false);
       const res = await reverseGeocodeName(lat, lng);
-      if (target === 'from' && state.paxFrom && state.paxFrom.id === tempId) { state.paxFrom.name = res.name; state.paxFrom.address = res.address; }
-      else if (target === 'to' && state.paxTo && state.paxTo.id === tempId) { state.paxTo.name = res.name; state.paxTo.address = res.address; }
+      const hasVillageInRes = /гоща/i.test(`${res.name} ${res.address}`) === false;
+      if (target === 'from' && state.paxFrom && state.paxFrom.id === tempId) {
+        state.paxFrom.name = res.name; state.paxFrom.address = res.address;
+        state.paxFrom._resolving = false;
+        if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxFrom.isLocal = false;
+      } else if (target === 'to' && state.paxTo && state.paxTo.id === tempId) {
+        state.paxTo.name = res.name; state.paxTo.address = res.address;
+        state.paxTo._resolving = false;
+        if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxTo.isLocal = false;
+      }
       renderUI(false);
       showToast(`${target === 'from' ? 'Точка А' : 'Точка Б'}: ${res.name}`);
       if (target === 'to' && state.paxFrom && typeof setSheetMinimized === 'function') {
@@ -2580,8 +2588,8 @@
 
       if (state.paxTo) {
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
-        document.getElementById('paxRouteStats').textContent = `Відстань: ~${m.roadKm} км • ~${m.etaMin} хв` + (m.pickupFee > 0 ? ` (+${m.pickupFee} ₴ подача ${m.pickupKm} км)` : '') + (m.fixedApplied ? ` • 📍 Фікс. тариф (${m.fixedVillageName})` : (m.badRoadApplied ? ` • 🛣️ Складна дорога (+${m.badRoadSurcharge} ₴)` : ''));
-        document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 Фікс. тариф: ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
+        document.getElementById('paxRouteStats').textContent = `Відстань: ~${m.roadKm} км • ~${m.etaMin} хв` + (m.pickupFee > 0 ? ` (+${m.pickupFee} ₴ подача ${m.pickupKm} км)` : '') + (m.fixedApplied ? ` • 📍 ${m.fixedVillageName}` : (m.badRoadApplied ? ` • 🛣️ Скл. дорога +${m.badRoadSurcharge} ₴` : ''));
+        document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
         document.getElementById('paxTotalPrice').textContent = `${m.price} ₴`;
         document.getElementById('paxGoogleMapsLink').href = gmapsDirUrl(state.paxFrom, state.paxTo);
         document.getElementById('paxWazeLink').href = wazeNavUrl(state.paxTo);
@@ -3077,7 +3085,7 @@
     };
 
     async function applyGps(lat, lng, silent = false) {
-      const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 2.6;
+      const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 1.75;
       state.gpsPos = { lat, lng };
       const id = 'gps_' + Date.now();
       state.paxFrom = { id, name: 'Моє місцезнаходження...', address: isInHoshcha ? 'смт Гоща' : 'GPS', lat, lng, isLocal: isInHoshcha };
