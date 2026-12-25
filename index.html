@@ -1373,14 +1373,18 @@
       }
       if (!state.myOrderId && state.profile && state.profile.phone) {
         const myPh = String(state.profile.phone).replace(/\D/g, '');
+        const decSet = new Set(Array.isArray(data.declinedIds) ? data.declinedIds : []);
+        const stMap = data.orderStatuses || {};
+        const disSet = window.__dismissedOrderIds || new Set();
+        const isClosedOrd = (oid) => !oid || decSet.has(oid) || disSet.has(oid) || ['completed', 'declined', 'expired'].includes(stMap[oid] && stMap[oid].status);
         if (myPh.length >= 7) {
           const actPh = data.activeOrder ? String(data.activeOrder.phone || '').replace(/\D/g, '') : '';
-          if (data.activeOrder && actPh && actPh === myPh && !['completed', 'declined', 'expired'].includes(data.activeOrder.step)) {
+          if (data.activeOrder && actPh && actPh === myPh && !['completed', 'declined', 'expired'].includes(data.activeOrder.step) && !isClosedOrd(data.activeOrder.id)) {
             state.myOrderId = data.activeOrder.id;
             state.myOrder = { ...data.activeOrder, status: data.activeOrder.step || 'accepted' };
             saveMyOrderState();
           } else {
-            const pMatch = normalizeOrders(data.pendingOrders).find(o => String(o.phone || '').replace(/\D/g, '') === myPh);
+            const pMatch = normalizeOrders(data.pendingOrders).find(o => String(o.phone || '').replace(/\D/g, '') === myPh && !isClosedOrd(o.id));
             if (pMatch) {
               state.myOrderId = pMatch.id;
               state.myOrder = { ...pMatch, status: 'pending' };
@@ -1407,6 +1411,7 @@
         } else if (isDeclined || directStatus === 'declined') {
           if (state.myOrder) state.myOrder = { ...state.myOrder, status: 'declined' };
         } else if (active) {
+          window.__paxMissingPolls = 0;
           const nextSt = active.step || directStatus || 'accepted';
           if ((rank[nextSt] ?? 0) >= (rank[curSt] ?? 0)) {
             state.myOrder = { ...active, status: nextSt };
@@ -1415,11 +1420,16 @@
           const directPrice = data.orderStatuses && data.orderStatuses[state.myOrderId] && typeof data.orderStatuses[state.myOrderId].price === 'number' ? data.orderStatuses[state.myOrderId].price : state.myOrder.price;
           state.myOrder = { ...state.myOrder, status: directStatus, price: directPrice };
         } else if (pending && curSt === 'pending') {
+          window.__paxMissingPolls = 0;
           state.myOrder = { ...pending, status: 'pending' };
         } else if (state.myOrder && state.myOrder.status === 'expired') {
           /* keep expired state */
-        } else if (state.myOrder && curSt === 'pending' && state.myOrder.createdAtMs && (Date.now() - state.myOrder.createdAtMs > 8000)) {
-          state.myOrder = { ...state.myOrder, status: 'declined' };
+        } else if (state.myOrder && curSt === 'pending' && state.myOrder.createdAtMs && (Date.now() - state.myOrder.createdAtMs > 60000)) {
+          window.__paxMissingPolls = (window.__paxMissingPolls || 0) + 1;
+          if (window.__paxMissingPolls >= 3) {
+            state.myOrder = { ...state.myOrder, status: 'declined' };
+            window.__paxMissingPolls = 0;
+          }
         }
         saveMyOrderState();
         if (state.myOrder && state.myOrder.status !== lastNotifiedStatus) {
@@ -1615,6 +1625,10 @@
         const ty = document.getElementById('thankYouModal');
         if (ty) ty.classList.remove('hidden');
       }
+      if (state.myOrderId) {
+        window.__dismissedOrderIds = window.__dismissedOrderIds || new Set();
+        window.__dismissedOrderIds.add(state.myOrderId);
+      }
       state.myOrderId = null;
       state.myOrder = null;
       saveMyOrderState();
@@ -1663,6 +1677,10 @@
         }
         writeLocalShared(local);
         if (bc) bc.postMessage({ type: 'new_order' });
+      }
+      if (targetId) {
+        window.__dismissedOrderIds = window.__dismissedOrderIds || new Set();
+        window.__dismissedOrderIds.add(targetId);
       }
       try { localStorage.setItem('hoshcha_pax_cancel_cd_v2', String(Date.now())); } catch (e) {}
       state.myOrderId = null;
@@ -3552,7 +3570,7 @@
         try { if (typeof Notification !== 'undefined' && Notification.permission === 'default') await Notification.requestPermission(); } catch (e) {}
         const paxPushSub = await Promise.race([getOrSubscribePaxPush().catch(() => null), new Promise(res => setTimeout(() => res(null), 2500))]);
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
-        const id = 'ORD-' + Math.floor(100 + Math.random() * 900);
+        const id = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
         const order = {
           id,
           createdAt: new Date().toTimeString().slice(0, 5), createdAtMs: Date.now(),
