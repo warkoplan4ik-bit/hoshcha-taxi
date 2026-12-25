@@ -2792,7 +2792,7 @@
 
       if (state.paxTo) {
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
-        document.getElementById('paxRouteStats').textContent = `Відстань: ~${m.roadKm} км • ~${m.etaMin} хв` + (m.pickupFee > 0 ? ` (+${m.pickupFee} ₴ подача ${m.pickupKm} км)` : '') + (m.fixedApplied ? ` • 📍 ${m.fixedVillageName}` : (m.badRoadApplied ? ` • 🚧 ${m.badRoadReason.includes('поганої дороги') ? m.badRoadReason : 'Скл. дорога'} +${m.badRoadSurcharge} ₴` : ''));
+        document.getElementById('paxRouteStats').textContent = `~${m.roadKm} км • ~${m.etaMin} хв` + (m.pickupFee > 0 ? ` (+${m.pickupFee} ₴ подача)` : '') + (m.fixedApplied ? ` • 📍 ${m.fixedVillageName}` : (m.badRoadApplied ? ` • 🚧 ${m.badRoadReason.includes('поганої дороги') ? m.badRoadReason.replace(' поганої дороги', '') : 'Ями'} (+${m.badRoadSurcharge} ₴)` : ''));
         document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.badRoadApplied && !m.fixedApplied ? ` • 🚧 +${m.badRoadSurcharge} ₴` : '') + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
         document.getElementById('paxTotalPrice').textContent = `${m.price} ₴`;
         document.getElementById('paxGoogleMapsLink').href = gmapsDirUrl(state.paxFrom, state.paxTo);
