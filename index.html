@@ -707,7 +707,10 @@
       badRoadSlowSpeed: true,
       badRoadVillages: ['bochanytsia', 'duliby', 'zhavriv', 'moshchony', 'shkariv', 'lypky', 'rusyvel', 'maikiv'],
       customBadRoadZones: [],
-      fixedVillageFares: { symoniv: 400 }
+      fixedVillageFares: { symoniv: 400 },
+      villagePolygons: {},
+      villageWaypoints: {},
+      badRoadPolygons: []
     };
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -972,7 +975,31 @@
           return vn.length >= 4 && lbl.includes(vn);
         }) || null;
       };
-      // Voronoi nearest-village resolver so unnamed pins NEVER bleed into a neighboring village's tariff
+      // Ray-casting point-in-polygon check for exact driver-drawn village boundaries
+      const pointInPolygon = (lat, lng, ring) => {
+        if (!Array.isArray(ring) || ring.length < 3) return false;
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const xi = Number(ring[i][0]), yi = Number(ring[i][1]);
+          const xj = Number(ring[j][0]), yj = Number(ring[j][1]);
+          const intersect = ((yi > lng) !== (yj > lng)) && (lat < (xj - xi) * (lng - yi) / ((yj - yi) || 1e-12) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      };
+      const findPolygonVillage = pt => {
+        if (!pt || !Number.isFinite(pt.lat) || !Number.isFinite(pt.lng)) return null;
+        const polys = state.driverConfig.villagePolygons;
+        if (!polys || typeof polys !== 'object') return null;
+        for (const v of allVillages) {
+          const ring = polys[v.id];
+          if (Array.isArray(ring) && ring.length >= 3 && pointInPolygon(pt.lat, pt.lng, ring)) {
+            return v;
+          }
+        }
+        return null;
+      };
+      // Exact polygon resolver first, then Voronoi nearest-village fallback
       const resolveVillageOwner = (pt, maxRadiusKm = 2.4) => {
         if (!pt) return null;
         let nearest = null, bestD = Infinity;
@@ -984,6 +1011,9 @@
         if (pt.id && allVillages.some(v => v.id === pt.id)) {
           return allVillages.find(v => v.id === pt.id);
         }
+        // Priority 1: Exact driver-drawn village polygon overrides OSM labels & radius circles
+        const polyV = findPolygonVillage(pt);
+        if (polyV) return polyV;
         const exp = findExplicitVillage(pt);
         if (exp) {
           const dExp = haversineKm(pt.lat, pt.lng, exp.lat, exp.lng);
@@ -992,6 +1022,12 @@
             return nearest;
           }
           return exp;
+        }
+        // If OpenStreetMap explicitly named a DIFFERENT village not in our list (e.g. Дружне),
+        // NEVER let a neighboring village's fixed fare (e.g. с. Витків) hijack it from 2+ km away.
+        const osmV = String(pt.osmVillage || '').trim().toLowerCase();
+        if (osmV && !osmV.includes('гоща')) {
+          return (nearest && bestD <= 1.2) ? nearest : null;
         }
         return (nearest && bestD <= maxRadiusKm) ? nearest : null;
       };
@@ -1002,13 +1038,14 @@
       const fixedMap = state.driverConfig.fixedVillageFares || {};
       const isHoshchaPt = pt => {
         if (!pt) return false;
+        if (findPolygonVillage(pt)) return false;
         if (findExplicitVillage(pt)) return false;
         return Boolean(pt.isLocal || haversineKm(pt.lat, pt.lng, 50.59867, 26.67517) <= 1.75);
       };
       const fInH = isHoshchaPt(from), tInH = isHoshchaPt(to);
       if (!isResolving && ((fInH && !tInH) || (!fInH && tInH))) {
         const villagePt = fInH ? to : from;
-        const ownerV = resolveVillageOwner(villagePt, 2.4);
+        const ownerV = resolveVillageOwner(villagePt, 1.6);
         if (ownerV) {
           const fp = Number(fixedMap[ownerV.id] || 0);
           if (fp > 0) {
@@ -1020,7 +1057,12 @@
       }
 
       let badRoadApplied = false, badRoadSurcharge = 0, badRoadReason = '';
-      if (!fixedApplied && !isLocalOnly && state.driverConfig.badRoadEnabled !== false) {
+      const brPolyInfo = (!fixedApplied && state.osrmRouteCoords) ? analyzeRouteBadRoadZones(state.osrmRouteCoords) : { badKm: 0, surchargeRaw: 0, zoneNames: [] };
+      if (!fixedApplied && brPolyInfo.badKm >= 0.05 && brPolyInfo.surchargeRaw > 0) {
+        badRoadApplied = true;
+        badRoadSurcharge = Math.max(5, Math.round((brPolyInfo.surchargeRaw * tripMult) / 5) * 5);
+        badRoadReason = `${brPolyInfo.badKm.toFixed(1)} км поганої дороги`;
+      } else if (!fixedApplied && !isLocalOnly && state.driverConfig.badRoadEnabled !== false) {
         const brIds = Array.isArray(state.driverConfig.badRoadVillages) ? state.driverConfig.badRoadVillages : [];
         const brSet = new Set(brIds);
         const customIds = new Set(customZones.map(z => z.id));
@@ -1177,6 +1219,148 @@
       return paved.length > 0 ? paved : anyRoad;
     }
 
+    function analyzeRouteBadRoadZones(coords) {
+      const zones = Array.isArray(state.driverConfig.badRoadPolygons) ? state.driverConfig.badRoadPolygons : [];
+      if (!Array.isArray(coords) || coords.length < 2 || zones.length === 0) {
+        return { badKm: 0, surchargeRaw: 0, redRuns: [], zoneNames: [] };
+      }
+      const pip = (lat, lng, ring) => {
+        if (!Array.isArray(ring) || ring.length < 3) return false;
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const xi = Number(ring[i][0]), yi = Number(ring[i][1]);
+          const xj = Number(ring[j][0]), yj = Number(ring[j][1]);
+          if (((yi > lng) !== (yj > lng)) && (lat < (xj - xi) * (lng - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
+        }
+        return inside;
+      };
+      const pointToSegKm = (plat, plng, alat, alng, blat, blng) => {
+        const cosLat = Math.cos(((alat + blat) * 0.5) * Math.PI / 180);
+        const kx = 111.32 * cosLat, ky = 110.574;
+        const ax = (alng - plng) * kx, ay = (alat - plat) * ky;
+        const bx = (blng - plng) * kx, by = (blat - plat) * ky;
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        let t = len2 > 1e-12 ? (-(ax * dx + ay * dy) / len2) : 0;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        const cx = ax + t * dx, cy = ay + t * dy;
+        return Math.sqrt(cx * cx + cy * cy);
+      };
+      const matchZone = (lat, lng) => {
+        for (const z of zones) {
+          if (!z || !Array.isArray(z.pts)) continue;
+          if (z.type === 'line' && z.pts.length >= 2) {
+            for (let k = 0; k < z.pts.length - 1; k++) {
+              const pA = z.pts[k], pB = z.pts[k + 1];
+              if (pointToSegKm(lat, lng, Number(pA[0]), Number(pA[1]), Number(pB[0]), Number(pB[1])) <= 0.045) return z;
+            }
+          } else if (z.pts.length >= 3 && pip(lat, lng, z.pts)) {
+            return z;
+          }
+        }
+        return null;
+      };
+      let badKm = 0, surchargeRaw = 0;
+      const redRuns = [];
+      let curRun = null;
+      const namesSet = new Set();
+      for (let i = 0; i < coords.length - 1; i++) {
+        const a = coords[i], b = coords[i + 1];
+        const segKm = haversineKm(a[0], a[1], b[0], b[1]);
+        const steps = Math.max(1, Math.min(20, Math.ceil(segKm / 0.08)));
+        const stepKm = segKm / steps;
+        for (let s = 0; s < steps; s++) {
+          const t0 = s / steps, t1 = (s + 1) / steps;
+          const p0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
+          const p1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
+          const midLat = (p0[0] + p1[0]) * 0.5, midLng = (p0[1] + p1[1]) * 0.5;
+          const z = matchZone(midLat, midLng);
+          if (z) {
+            badKm += stepKm;
+            const ratePerKm = Math.max(0, Number(z.extraPerKm ?? 10));
+            surchargeRaw += stepKm * ratePerKm;
+            if (z.name) namesSet.add(z.name);
+            if (!curRun) { curRun = [p0, p1]; redRuns.push(curRun); }
+            else curRun.push(p1);
+          } else {
+            curRun = null;
+          }
+        }
+      }
+      return { badKm, surchargeRaw, redRuns, zoneNames: Array.from(namesSet) };
+    }
+
+    function getCustomWaypointsForTrip(f, t) {
+      if (!f || !t) return [];
+      const wpsMap = state.driverConfig.villageWaypoints;
+      if (!wpsMap || typeof wpsMap !== 'object') return [];
+      const customZones = Array.isArray(state.driverConfig.customBadRoadZones) ? state.driverConfig.customBadRoadZones : [];
+      const allVillages = [...PLACES.filter(p => !p.isLocal), ...customZones];
+      const cleanName = s => String(s || '').toLowerCase().replace(/^(с\.|смт\.?|м\.|село)\s*/i, '').trim();
+      const pip = (lat, lng, ring) => {
+        if (!Array.isArray(ring) || ring.length < 3) return false;
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const xi = Number(ring[i][0]), yi = Number(ring[i][1]);
+          const xj = Number(ring[j][0]), yj = Number(ring[j][1]);
+          if (((yi > lng) !== (yj > lng)) && (lat < (xj - xi) * (lng - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
+        }
+        return inside;
+      };
+      const polys = state.driverConfig.villagePolygons || {};
+      const resolveV = pt => {
+        if (pt.id && allVillages.some(v => v.id === pt.id)) return allVillages.find(v => v.id === pt.id);
+        for (const v of allVillages) {
+          if (Array.isArray(polys[v.id]) && polys[v.id].length >= 3 && pip(pt.lat, pt.lng, polys[v.id])) return v;
+        }
+        const lbl = `${pt.name || ''} ${pt.address || ''}`.toLowerCase();
+        const exp = allVillages.find(p => { const vn = cleanName(p.name); return vn.length >= 4 && lbl.includes(vn); });
+        if (exp) return exp;
+        const osmV = String(pt.osmVillage || '').trim().toLowerCase();
+        if (osmV && !osmV.includes('гоща')) return null;
+        let nearest = null, bestD = Infinity;
+        for (const v of allVillages) {
+          const d = haversineKm(pt.lat, pt.lng, v.lat, v.lng);
+          if (d < bestD) { bestD = d; nearest = v; }
+        }
+        return (nearest && bestD <= 1.6) ? nearest : null;
+      };
+      const isH = pt => {
+        if (!pt) return false;
+        for (const v of allVillages) {
+          if (Array.isArray(polys[v.id]) && polys[v.id].length >= 3 && pip(pt.lat, pt.lng, polys[v.id])) return false;
+        }
+        return Boolean(pt.isLocal || haversineKm(pt.lat, pt.lng, 50.59867, 26.67517) <= 1.75);
+      };
+      const fInH = isH(f), tInH = isH(t);
+      if ((fInH && tInH) || (!fInH && !tInH)) return [];
+      const vPt = fInH ? t : f;
+      const v = resolveV(vPt);
+      if (!v) return [];
+      const raw = wpsMap[v.id];
+      if (!Array.isArray(raw) || raw.length === 0) return [];
+      const pts = raw.filter(p => Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
+        .map(p => ({ lat: Number(p[0]), lng: Number(p[1]) }));
+      if (!pts.length) return [];
+      // Anti-loop guard (v103): skip waypoints that lie beyond the target or cause an excessive detour
+      const hPt = fInH ? f : t;
+      const directAir = haversineKm(hPt.lat, hPt.lng, vPt.lat, vPt.lng);
+      const kept = pts.filter(wp => {
+        const dH = haversineKm(hPt.lat, hPt.lng, wp.lat, wp.lng);
+        const dV = haversineKm(wp.lat, wp.lng, vPt.lat, vPt.lng);
+        if (dH > directAir + 0.35 && dV > 0.35) return false;
+        return true;
+      });
+      if (!kept.length) return [];
+      let chainAir = 0;
+      const chain = [hPt, ...kept, vPt];
+      for (let i = 0; i < chain.length - 1; i++) {
+        chainAir += haversineKm(chain[i].lat, chain[i].lng, chain[i + 1].lat, chain[i + 1].lng);
+      }
+      if (directAir > 0.5 && chainAir > Math.max(directAir * 1.5, directAir + 3.0)) return [];
+      return fInH ? kept : kept.slice().reverse();
+    }
+
     async function fetchOsrmRoute() {
       const f = state.paxFrom, t = state.paxTo;
       if (!f || !t) {
@@ -1201,8 +1385,10 @@
           renderUI(false);
           return;
         }
+        const customWps = getCustomWaypointsForTrip(f, t);
+        const wpSig = customWps.length ? '|wp:' + customWps.map(p => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';') : '';
         window.__routeCache = window.__routeCache || {};
-        const cacheKey = `${f.lat.toFixed(4)},${f.lng.toFixed(4)}->${t.lat.toFixed(4)},${t.lng.toFixed(4)}`;
+        const cacheKey = `${f.lat.toFixed(4)},${f.lng.toFixed(4)}->${t.lat.toFixed(4)},${t.lng.toFixed(4)}${wpSig}`;
         if (window.__routeCache[cacheKey]) {
           const cached = window.__routeCache[cacheKey];
           state.routeAlternatives = cached;
@@ -1217,8 +1403,9 @@
         const ctrl = new AbortController();
         window.__osrmCtrl = ctrl;
         const tm = setTimeout(() => ctrl.abort(), 3800);
-        const coordsPart = `${f.lng},${f.lat};${t.lng},${t.lat}?overview=simplified&geometries=geojson&alternatives=true&steps=true`;
-        const valhallaP = fetchValhallaRoutes(f, t, ctrl.signal);
+        const routePts = customWps.length ? [f, ...customWps, t] : [f, t];
+        const coordsPart = routePts.map(p => `${p.lng},${p.lat}`).join(';') + `?overview=simplified&geometries=geojson&alternatives=${customWps.length ? 'false' : 'true'}&steps=true`;
+        const valhallaP = customWps.length ? Promise.resolve([]) : fetchValhallaRoutes(f, t, ctrl.signal);
         const osrmP = Promise.any([
           `https://router.project-osrm.org/route/v1/driving/${coordsPart}`,
           `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordsPart}`
@@ -1381,7 +1568,13 @@
 
     function applySharedSnapshot(data) {
       if (data.driverPublic) {
+        const prevSig = JSON.stringify([state.driverConfig.villageWaypoints || {}, state.driverConfig.villagePolygons || {}, state.driverConfig.badRoadPolygons || []]);
         state.driverConfig = { ...DEFAULT_DRIVER_PUBLIC, ...data.driverPublic };
+        const nextSig = JSON.stringify([state.driverConfig.villageWaypoints || {}, state.driverConfig.villagePolygons || {}, state.driverConfig.badRoadPolygons || []]);
+        if (prevSig !== nextSig && window.__routeCache) {
+          window.__routeCache = {};
+          if (state.paxFrom && state.paxTo && typeof fetchOsrmRoute === 'function') fetchOsrmRoute();
+        }
       }
       if (!state.myOrderId && state.profile && state.profile.phone) {
         const myPh = String(state.profile.phone).replace(/\D/g, '');
@@ -1766,7 +1959,7 @@
           const parts = [];
           if (street) parts.push(street + house);
           if (settlement) parts.push(settlement);
-          if (parts.length > 0) return { name: parts.join(', '), address: a.county || 'Рівненська область' };
+          if (parts.length > 0) return { name: parts.join(', '), address: a.county || 'Рівненська область', settlement };
         }
       } catch (e) {}
       const label = nearest.distKm < 1.2
@@ -1788,10 +1981,12 @@
       const hasVillageInRes = /гоща/i.test(`${res.name} ${res.address}`) === false;
       if (target === 'from' && state.paxFrom && state.paxFrom.id === tempId) {
         state.paxFrom.name = res.name; state.paxFrom.address = res.address;
+        state.paxFrom.osmVillage = res.settlement || '';
         state.paxFrom._resolving = false;
         if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxFrom.isLocal = false;
       } else if (target === 'to' && state.paxTo && state.paxTo.id === tempId) {
         state.paxTo.name = res.name; state.paxTo.address = res.address;
+        state.paxTo.osmVillage = res.settlement || '';
         state.paxTo._resolving = false;
         if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxTo.isLocal = false;
       }
@@ -2460,6 +2655,15 @@
 
         const pts = state.osrmRouteCoords || [[state.paxFrom.lat, state.paxFrom.lng], [state.paxTo.lat, state.paxTo.lng]];
         const line = L.polyline(pts, { color: '#10b981', weight: 5.5, opacity: 0.95 }).addTo(paxLayer);
+        const brInfo = analyzeRouteBadRoadZones(pts);
+        if (brInfo.redRuns && brInfo.redRuns.length > 0) {
+          brInfo.redRuns.forEach(run => {
+            if (run.length >= 2) {
+              const rLine = L.polyline(run, { color: '#ef4444', weight: 6.5, opacity: 0.98, lineCap: 'round', lineJoin: 'round' }).addTo(paxLayer);
+              rLine.bindTooltip(`🚧 Погана дорога${brInfo.badKm >= 0.1 ? ' (~' + brInfo.badKm.toFixed(1) + ' км)' : ''}`, { direction: 'top' });
+            }
+          });
+        }
         if (fit) paxMap.fitBounds(line.getBounds().pad(0.25), { maxZoom: 15 });
       } else if (fit) {
         if (state.gpsPos) paxMap.setView([state.gpsPos.lat, state.gpsPos.lng], 15);
@@ -2588,8 +2792,8 @@
 
       if (state.paxTo) {
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
-        document.getElementById('paxRouteStats').textContent = `Відстань: ~${m.roadKm} км • ~${m.etaMin} хв` + (m.pickupFee > 0 ? ` (+${m.pickupFee} ₴ подача ${m.pickupKm} км)` : '') + (m.fixedApplied ? ` • 📍 ${m.fixedVillageName}` : (m.badRoadApplied ? ` • 🛣️ Скл. дорога +${m.badRoadSurcharge} ₴` : ''));
-        document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
+        document.getElementById('paxRouteStats').textContent = `Відстань: ~${m.roadKm} км • ~${m.etaMin} хв` + (m.pickupFee > 0 ? ` (+${m.pickupFee} ₴ подача ${m.pickupKm} км)` : '') + (m.fixedApplied ? ` • 📍 ${m.fixedVillageName}` : (m.badRoadApplied ? ` • 🚧 ${m.badRoadReason.includes('поганої дороги') ? m.badRoadReason : 'Скл. дорога'} +${m.badRoadSurcharge} ₴` : ''));
+        document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.badRoadApplied && !m.fixedApplied ? ` • 🚧 +${m.badRoadSurcharge} ₴` : '') + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
         document.getElementById('paxTotalPrice').textContent = `${m.price} ₴`;
         document.getElementById('paxGoogleMapsLink').href = gmapsDirUrl(state.paxFrom, state.paxTo);
         document.getElementById('paxWazeLink').href = wazeNavUrl(state.paxTo);
