@@ -1061,7 +1061,9 @@
       if (!fixedApplied && brPolyInfo.badKm >= 0.05 && brPolyInfo.surchargeRaw > 0) {
         badRoadApplied = true;
         badRoadSurcharge = Math.max(5, Math.round((brPolyInfo.surchargeRaw * tripMult) / 5) * 5);
-        badRoadReason = `${brPolyInfo.badKm.toFixed(1)} км поганої дороги`;
+        badRoadReason = (brPolyInfo.redKm >= 0.05 && brPolyInfo.yellowKm >= 0.05)
+          ? `🚧 ${brPolyInfo.badKm.toFixed(1)} км`
+          : (brPolyInfo.yellowKm >= 0.05 ? `🟡 ${brPolyInfo.yellowKm.toFixed(1)} км` : `🔴 ${brPolyInfo.redKm.toFixed(1)} км`);
       } else if (!fixedApplied && !isLocalOnly && state.driverConfig.badRoadEnabled !== false) {
         const brIds = Array.isArray(state.driverConfig.badRoadVillages) ? state.driverConfig.badRoadVillages : [];
         const brSet = new Set(brIds);
@@ -1222,7 +1224,7 @@
     function analyzeRouteBadRoadZones(coords) {
       const zones = Array.isArray(state.driverConfig.badRoadPolygons) ? state.driverConfig.badRoadPolygons : [];
       if (!Array.isArray(coords) || coords.length < 2 || zones.length === 0) {
-        return { badKm: 0, surchargeRaw: 0, redRuns: [], zoneNames: [] };
+        return { badKm: 0, yellowKm: 0, redKm: 0, surchargeRaw: 0, redRuns: [], yellowRuns: [], zoneNames: [] };
       }
       const pip = (lat, lng, ring) => {
         if (!Array.isArray(ring) || ring.length < 3) return false;
@@ -1260,9 +1262,9 @@
         }
         return null;
       };
-      let badKm = 0, surchargeRaw = 0;
-      const redRuns = [];
-      let curRun = null;
+      let badKm = 0, yellowKm = 0, redKm = 0, surchargeRaw = 0;
+      const redRuns = [], yellowRuns = [];
+      let curRed = null, curYel = null;
       const namesSet = new Set();
       for (let i = 0; i < coords.length - 1; i++) {
         const a = coords[i], b = coords[i + 1];
@@ -1280,14 +1282,24 @@
             const ratePerKm = Math.max(0, Number(z.extraPerKm ?? 10));
             surchargeRaw += stepKm * ratePerKm;
             if (z.name) namesSet.add(z.name);
-            if (!curRun) { curRun = [p0, p1]; redRuns.push(curRun); }
-            else curRun.push(p1);
+            if (z.level === 'med') {
+              yellowKm += stepKm;
+              curRed = null;
+              if (!curYel) { curYel = [p0, p1]; yellowRuns.push(curYel); }
+              else curYel.push(p1);
+            } else {
+              redKm += stepKm;
+              curYel = null;
+              if (!curRed) { curRed = [p0, p1]; redRuns.push(curRed); }
+              else curRed.push(p1);
+            }
           } else {
-            curRun = null;
+            curRed = null;
+            curYel = null;
           }
         }
       }
-      return { badKm, surchargeRaw, redRuns, zoneNames: Array.from(namesSet) };
+      return { badKm, yellowKm, redKm, surchargeRaw, redRuns, yellowRuns, zoneNames: Array.from(namesSet) };
     }
 
     function getCustomWaypointsForTrip(f, t) {
@@ -2656,11 +2668,19 @@
         const pts = state.osrmRouteCoords || [[state.paxFrom.lat, state.paxFrom.lng], [state.paxTo.lat, state.paxTo.lng]];
         const line = L.polyline(pts, { color: '#10b981', weight: 5.5, opacity: 0.95 }).addTo(paxLayer);
         const brInfo = analyzeRouteBadRoadZones(pts);
+        if (brInfo.yellowRuns && brInfo.yellowRuns.length > 0) {
+          brInfo.yellowRuns.forEach(run => {
+            if (run.length >= 2) {
+              const yLine = L.polyline(run, { color: '#f59e0b', weight: 6.5, opacity: 0.98, lineCap: 'round', lineJoin: 'round' }).addTo(paxLayer);
+              yLine.bindTooltip(`🟡 Середня дорога${brInfo.yellowKm >= 0.1 ? ' (~' + brInfo.yellowKm.toFixed(1) + ' км)' : ''}`, { direction: 'top' });
+            }
+          });
+        }
         if (brInfo.redRuns && brInfo.redRuns.length > 0) {
           brInfo.redRuns.forEach(run => {
             if (run.length >= 2) {
               const rLine = L.polyline(run, { color: '#ef4444', weight: 6.5, opacity: 0.98, lineCap: 'round', lineJoin: 'round' }).addTo(paxLayer);
-              rLine.bindTooltip(`🚧 Погана дорога${brInfo.badKm >= 0.1 ? ' (~' + brInfo.badKm.toFixed(1) + ' км)' : ''}`, { direction: 'top' });
+              rLine.bindTooltip(`🔴 Погана дорога${brInfo.redKm >= 0.1 ? ' (~' + brInfo.redKm.toFixed(1) + ' км)' : ''}`, { direction: 'top' });
             }
           });
         }
@@ -2792,7 +2812,7 @@
 
       if (state.paxTo) {
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
-        document.getElementById('paxRouteStats').textContent = `~${m.roadKm} км • ~${m.etaMin} хв` + (m.pickupFee > 0 ? ` (+${m.pickupFee} ₴ подача)` : '') + (m.fixedApplied ? ` • 📍 ${m.fixedVillageName}` : (m.badRoadApplied ? ` • 🚧 ${m.badRoadReason.includes('поганої дороги') ? m.badRoadReason.replace(' поганої дороги', '') : 'Ями'} (+${m.badRoadSurcharge} ₴)` : ''));
+        document.getElementById('paxRouteStats').textContent = `~${m.roadKm} км • ~${m.etaMin} хв` + (m.pickupFee > 0 ? ` (+${m.pickupFee} ₴ подача)` : '') + (m.fixedApplied ? ` • 📍 ${m.fixedVillageName}` : (m.badRoadApplied ? ` • ${/^[🟡🔴🚧]/.test(m.badRoadReason) ? m.badRoadReason : '🚧 Ями'} (+${m.badRoadSurcharge} ₴)` : ''));
         document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.badRoadApplied && !m.fixedApplied ? ` • 🚧 +${m.badRoadSurcharge} ₴` : '') + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
         document.getElementById('paxTotalPrice').textContent = `${m.price} ₴`;
         document.getElementById('paxGoogleMapsLink').href = gmapsDirUrl(state.paxFrom, state.paxTo);
