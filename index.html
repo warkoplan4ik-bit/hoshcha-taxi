@@ -1362,6 +1362,27 @@
       const raw = wpsMap[v.id];
       const pts = toPtsArr(raw).map(p => ({ lat: p[0], lng: p[1] }));
       if (!pts.length) return [];
+      // v111: If the client's exact pin sits directly ON a yellow/red bad-road line (<= 80 m),
+      // do NOT force a detour waypoint past them (prevents loops like 9117.jpg: 11.7 km around the village!)
+      const badZonesRaw = state.driverConfig.badRoadPolygons;
+      const badZonesArr = Array.isArray(badZonesRaw) ? badZonesRaw : (badZonesRaw && typeof badZonesRaw === 'object' ? Object.values(badZonesRaw) : []);
+      const ptToSegKmLocal = (lat, lng, a, b) => {
+        const ax = a[1], ay = a[0], bx = b[1], by = b[0], px = lng, py = lat;
+        const cosL = Math.cos(lat * Math.PI / 180);
+        const dx = (bx - ax) * cosL, dy = by - ay;
+        const l2 = dx * dx + dy * dy;
+        let tProj = l2 > 0 ? (((px - ax) * cosL * dx + (py - ay) * dy) / l2) : 0;
+        tProj = Math.max(0, Math.min(1, tProj));
+        return haversineKm(lat, lng, ay + tProj * dy, ax + tProj * (bx - ax));
+      };
+      for (const bz of badZonesArr) {
+        if (!bz || bz.type !== 'line') continue;
+        const bPts = toPtsArr(bz.pts);
+        for (let i = 0; i < bPts.length - 1; i++) {
+          if (ptToSegKmLocal(vPt.lat, vPt.lng, bPts[i], bPts[i + 1]) <= 0.08) return [];
+        }
+      }
+
       // Trust driver's explicit villageWaypoints (v109): allow real detours (e.g. Гоща -> Чудниця -> Витків)
       // Only guard against absurd cross-region taps (> 3.5x direct distance and > +15 km)
       const hPt = fInH ? f : t;
@@ -1469,14 +1490,25 @@
             });
           });
         }
-        const combined = valRoutes.length > 0 ? valRoutes : osrmAlts;
-        const alts = [];
-        combined.forEach(rt => {
-          if (!alts.some(u => Math.abs(u.km - rt.km) < 0.3 && Math.abs(u.min - rt.min) <= 1)) {
-            alts.push(rt);
+        const allCandidates = [...valRoutes, ...osrmAlts];
+        const combined = allCandidates.length > 0 ? allCandidates : [];
+        let chosen = combined[0] || null;
+        // v111: Auto-pick a cleaner/greener road alternative if it is <= +15% or +1.0 km longer
+        if (!customWps.length && combined.length >= 2 && typeof analyzeRouteBadRoadZones === 'function') {
+          const minKm = Math.min(...combined.map(r => r.km || 999));
+          const scoredC = combined.map(r => {
+            let pen = 0;
+            try {
+              const info = analyzeRouteBadRoadZones(r.coords);
+              pen = (info.redKm || 0) * 3 + (info.yellowKm || 0);
+            } catch (e) {}
+            return { r, pen, km: r.km || 999 };
+          }).filter(x => x.km <= Math.max(minKm * 1.15, minKm + 1.0));
+          if (scoredC.length > 0) {
+            scoredC.sort((a, b) => (a.pen - b.pen) || (a.km - b.km));
+            chosen = scoredC[0].r;
           }
-        });
-        const chosen = alts[0] || null;
+        }
         if (chosen) {
           chosen.isMain = true;
           const single = [chosen];
