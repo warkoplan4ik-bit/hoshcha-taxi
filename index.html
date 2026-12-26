@@ -1309,12 +1309,19 @@
       const customZones = Array.isArray(state.driverConfig.customBadRoadZones) ? state.driverConfig.customBadRoadZones : [];
       const allVillages = [...PLACES.filter(p => !p.isLocal), ...customZones];
       const cleanName = s => String(s || '').toLowerCase().replace(/^(с\.|смт\.?|м\.|село)\s*/i, '').trim();
+      const toPtsArr = raw => {
+        const arr = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? Object.values(raw) : []);
+        return arr
+          .map(p => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : (p && typeof p === 'object' ? [Number(p.lat ?? p[0]), Number(p.lng ?? p[1])] : null))
+          .filter(p => p && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+      };
       const pip = (lat, lng, ring) => {
-        if (!Array.isArray(ring) || ring.length < 3) return false;
+        const r = toPtsArr(ring);
+        if (r.length < 3) return false;
         let inside = false;
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const xi = Number(ring[i][0]), yi = Number(ring[i][1]);
-          const xj = Number(ring[j][0]), yj = Number(ring[j][1]);
+        for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+          const xi = r[i][0], yi = r[i][1];
+          const xj = r[j][0], yj = r[j][1];
           if (((yi > lng) !== (yj > lng)) && (lat < (xj - xi) * (lng - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
         }
         return inside;
@@ -1323,26 +1330,29 @@
       const resolveV = pt => {
         if (pt.id && allVillages.some(v => v.id === pt.id)) return allVillages.find(v => v.id === pt.id);
         for (const v of allVillages) {
-          if (Array.isArray(polys[v.id]) && polys[v.id].length >= 3 && pip(pt.lat, pt.lng, polys[v.id])) return v;
+          if (pip(pt.lat, pt.lng, polys[v.id])) return v;
         }
-        const lbl = `${pt.name || ''} ${pt.address || ''}`.toLowerCase();
+        const lbl = `${pt.name || ''} ${pt.address || ''} ${pt.osmVillage || ''}`.toLowerCase();
         const exp = allVillages.find(p => { const vn = cleanName(p.name); return vn.length >= 4 && lbl.includes(vn); });
         if (exp) return exp;
         const osmV = String(pt.osmVillage || '').trim().toLowerCase();
-        if (osmV && !osmV.includes('гоща')) return null;
+        const knownOsm = osmV && allVillages.some(p => { const vn = cleanName(p.name); return vn.length >= 4 && osmV.includes(vn); });
+        if (osmV && !osmV.includes('гоща') && !knownOsm) return null;
         let nearest = null, bestD = Infinity;
         for (const v of allVillages) {
           const d = haversineKm(pt.lat, pt.lng, v.lat, v.lng);
           if (d < bestD) { bestD = d; nearest = v; }
         }
-        return (nearest && bestD <= 1.6) ? nearest : null;
+        return (nearest && bestD <= 1.8) ? nearest : null;
       };
       const isH = pt => {
         if (!pt) return false;
         for (const v of allVillages) {
-          if (Array.isArray(polys[v.id]) && polys[v.id].length >= 3 && pip(pt.lat, pt.lng, polys[v.id])) return false;
+          if (pip(pt.lat, pt.lng, polys[v.id])) return false;
         }
-        return Boolean(pt.isLocal || haversineKm(pt.lat, pt.lng, 50.59867, 26.67517) <= 1.75);
+        const osmV = String(pt.osmVillage || '').toLowerCase();
+        if (osmV.includes('гоща')) return true;
+        return Boolean(pt.isLocal || haversineKm(pt.lat, pt.lng, 50.59867, 26.67517) <= 2.15);
       };
       const fInH = isH(f), tInH = isH(t);
       if ((fInH && tInH) || (!fInH && !tInH)) return [];
@@ -1350,9 +1360,7 @@
       const v = resolveV(vPt);
       if (!v) return [];
       const raw = wpsMap[v.id];
-      if (!Array.isArray(raw) || raw.length === 0) return [];
-      const pts = raw.filter(p => Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
-        .map(p => ({ lat: Number(p[0]), lng: Number(p[1]) }));
+      const pts = toPtsArr(raw).map(p => ({ lat: p[0], lng: p[1] }));
       if (!pts.length) return [];
       // Trust driver's explicit villageWaypoints (v109): allow real detours (e.g. Гоща -> Чудниця -> Витків)
       // Only guard against absurd cross-region taps (> 3.5x direct distance and > +15 km)
