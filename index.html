@@ -1354,23 +1354,17 @@
       const pts = raw.filter(p => Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
         .map(p => ({ lat: Number(p[0]), lng: Number(p[1]) }));
       if (!pts.length) return [];
-      // Anti-loop guard (v103): skip waypoints that lie beyond the target or cause an excessive detour
+      // Trust driver's explicit villageWaypoints (v109): allow real detours (e.g. Гоща -> Чудниця -> Витків)
+      // Only guard against absurd cross-region taps (> 3.5x direct distance and > +15 km)
       const hPt = fInH ? f : t;
       const directAir = haversineKm(hPt.lat, hPt.lng, vPt.lat, vPt.lng);
-      const kept = pts.filter(wp => {
-        const dH = haversineKm(hPt.lat, hPt.lng, wp.lat, wp.lng);
-        const dV = haversineKm(wp.lat, wp.lng, vPt.lat, vPt.lng);
-        if (dH > directAir + 0.35 && dV > 0.35) return false;
-        return true;
-      });
-      if (!kept.length) return [];
       let chainAir = 0;
-      const chain = [hPt, ...kept, vPt];
+      const chain = [hPt, ...pts, vPt];
       for (let i = 0; i < chain.length - 1; i++) {
         chainAir += haversineKm(chain[i].lat, chain[i].lng, chain[i + 1].lat, chain[i + 1].lng);
       }
-      if (directAir > 0.5 && chainAir > Math.max(directAir * 1.5, directAir + 3.0)) return [];
-      return fInH ? kept : kept.slice().reverse();
+      if (directAir > 0.5 && chainAir > Math.max(directAir * 3.5, directAir + 15.0)) return [];
+      return fInH ? pts : pts.slice().reverse();
     }
 
     async function fetchOsrmRoute() {
@@ -1387,17 +1381,19 @@
       state.routeAlternatives = [];
       state.selectedRouteIdx = 0;
       try {
-        const gmRoutes = await fetchGoogleDirections(f, t);
-        if (gmRoutes.length > 0) {
-          state.routeAlternatives = gmRoutes;
-          state.selectedRouteIdx = 0;
-          state.osrmKm = gmRoutes[0].km;
-          state.osrmMin = gmRoutes[0].min;
-          state.osrmRouteCoords = gmRoutes[0].coords;
-          renderUI(false);
-          return;
-        }
         const customWps = getCustomWaypointsForTrip(f, t);
+        if (!customWps.length) {
+          const gmRoutes = await fetchGoogleDirections(f, t);
+          if (gmRoutes.length > 0) {
+            state.routeAlternatives = gmRoutes;
+            state.selectedRouteIdx = 0;
+            state.osrmKm = gmRoutes[0].km;
+            state.osrmMin = gmRoutes[0].min;
+            state.osrmRouteCoords = gmRoutes[0].coords;
+            renderUI(false);
+            return;
+          }
+        }
         const wpSig = customWps.length ? '|wp:' + customWps.map(p => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';') : '';
         window.__routeCache = window.__routeCache || {};
         const cacheKey = `${f.lat.toFixed(4)},${f.lng.toFixed(4)}->${t.lat.toFixed(4)},${t.lng.toFixed(4)}${wpSig}`;
@@ -1416,7 +1412,7 @@
         window.__osrmCtrl = ctrl;
         const tm = setTimeout(() => ctrl.abort(), 3800);
         const routePts = customWps.length ? [f, ...customWps, t] : [f, t];
-        const coordsPart = routePts.map(p => `${p.lng},${p.lat}`).join(';') + `?overview=simplified&geometries=geojson&alternatives=${customWps.length ? 'false' : 'true'}&steps=true`;
+        const coordsPart = routePts.map(p => `${p.lng},${p.lat}`).join(';') + `?overview=${customWps.length ? 'full' : 'simplified'}&geometries=geojson&alternatives=${customWps.length ? 'false' : 'true'}&steps=true`;
         const valhallaP = customWps.length ? Promise.resolve([]) : fetchValhallaRoutes(f, t, ctrl.signal);
         const osrmP = Promise.any([
           `https://router.project-osrm.org/route/v1/driving/${coordsPart}`,
