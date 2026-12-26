@@ -1169,7 +1169,7 @@
       return coordinates;
     }
 
-    async function queryValhalla(f, t, signal, excludeUnpaved) {
+    async function queryValhalla(f, t, signal, excludeUnpaved, excludeLocations) {
       try {
         const autoOpts = {
           use_tracks: 0,
@@ -1188,6 +1188,9 @@
           alternates: 2,
           units: 'kilometers'
         };
+        if (Array.isArray(excludeLocations) && excludeLocations.length > 0) {
+          payload.exclude_locations = excludeLocations;
+        }
         const url = `https://valhalla1.openstreetmap.de/route?json=${encodeURIComponent(JSON.stringify(payload))}`;
         const res = await fetch(url, { signal });
         if (!res.ok) return [];
@@ -1218,11 +1221,12 @@
         queryValhalla(f, t, signal, true),
         queryValhalla(f, t, signal, false)
       ]);
-      return paved.length > 0 ? paved : anyRoad;
+      return [...paved, ...anyRoad];
     }
 
     function analyzeRouteBadRoadZones(coords) {
-      const zones = Array.isArray(state.driverConfig.badRoadPolygons) ? state.driverConfig.badRoadPolygons : [];
+      const _bzRaw = state.driverConfig.badRoadPolygons;
+      const zones = Array.isArray(_bzRaw) ? _bzRaw : (_bzRaw && typeof _bzRaw === 'object' ? Object.values(_bzRaw) : []);
       if (!Array.isArray(coords) || coords.length < 2 || zones.length === 0) {
         return { badKm: 0, yellowKm: 0, redKm: 0, surchargeRaw: 0, redRuns: [], yellowRuns: [], zoneNames: [] };
       }
@@ -1421,13 +1425,30 @@
         if (!customWps.length) {
           const gmRoutes = await fetchGoogleDirections(f, t);
           if (gmRoutes.length > 0) {
-            state.routeAlternatives = gmRoutes;
-            state.selectedRouteIdx = 0;
-            state.osrmKm = gmRoutes[0].km;
-            state.osrmMin = gmRoutes[0].min;
-            state.osrmRouteCoords = gmRoutes[0].coords;
-            renderUI(false);
-            return;
+            let gmChosen = gmRoutes[0];
+            let gmRedKm = 0;
+            if (typeof analyzeRouteBadRoadZones === 'function') {
+              const minGmKm = Math.min(...gmRoutes.map(r => r.km || 999));
+              const scoredGm = gmRoutes.map(r => {
+                let info = { redKm: 0, yellowKm: 0 };
+                try { info = analyzeRouteBadRoadZones(r.coords); } catch (e) {}
+                return { r, info, pen: (info.redKm || 0) * 10 + (info.yellowKm || 0), km: r.km || 999 };
+              }).filter(x => x.km <= Math.max(minGmKm * 1.35, minGmKm + 2.0));
+              if (scoredGm.length > 0) {
+                scoredGm.sort((a, b) => (a.pen - b.pen) || (a.km - b.km));
+                gmChosen = scoredGm[0].r;
+                gmRedKm = scoredGm[0].info.redKm || 0;
+              }
+            }
+            if (gmRedKm < 0.05) {
+              state.routeAlternatives = [gmChosen];
+              state.selectedRouteIdx = 0;
+              state.osrmKm = gmChosen.km;
+              state.osrmMin = gmChosen.min;
+              state.osrmRouteCoords = gmChosen.coords;
+              renderUI(false);
+              return;
+            }
           }
         }
         const wpSig = customWps.length ? '|wp:' + customWps.map(p => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';') : '';
@@ -1514,20 +1535,59 @@
             combined.push({ km, min, coords, label: 'Прямий' });
           });
         }
-        if ((!customWps.length || pinOnBad) && combined.length >= 2 && typeof analyzeRouteBadRoadZones === 'function') {
+        const calcPen = (info) => ((info && info.redKm) || 0) * 10 + ((info && info.yellowKm) || 0);
+        if (combined.length >= 2 && typeof analyzeRouteBadRoadZones === 'function') {
           const minKm = Math.min(...combined.map(r => r.km || 999));
           const scoredC = combined.map(r => {
             let pen = 0;
-            try {
-              const info = analyzeRouteBadRoadZones(r.coords);
-              pen = (info.redKm || 0) * 3 + (info.yellowKm || 0);
-            } catch (e) {}
+            try { pen = calcPen(analyzeRouteBadRoadZones(r.coords)); } catch (e) {}
             return { r, pen, km: r.km || 999 };
-          }).filter(x => x.km <= Math.max(minKm * 1.25, minKm + 1.5));
+          }).filter(x => x.km <= Math.max(minKm * 1.35, minKm + 2.0));
           if (scoredC.length > 0) {
             scoredC.sort((a, b) => (a.pen - b.pen) || (a.km - b.km));
             chosen = scoredC[0].r;
           }
+        }
+        // v113: Auto-bypass RED road segments via Valhalla exclude_locations when pin is not on that segment
+        if (chosen && typeof analyzeRouteBadRoadZones === 'function') {
+          try {
+            const chosenInfo = analyzeRouteBadRoadZones(chosen.coords);
+            const chosenPen = calcPen(chosenInfo);
+            if ((chosenInfo.redKm || 0) >= 0.05 && Array.isArray(chosenInfo.redRuns) && chosenInfo.redRuns.length > 0) {
+              const excludePts = [];
+              for (const run of chosenInfo.redRuns) {
+                if (!Array.isArray(run) || run.length < 2) continue;
+                const mid = run[Math.floor(run.length / 2)];
+                if (!mid || mid.length < 2) continue;
+                const dF = haversineKm(f.lat, f.lng, mid[0], mid[1]);
+                const dT = haversineKm(t.lat, t.lng, mid[0], mid[1]);
+                if (dF >= 0.12 && dT >= 0.12) {
+                  excludePts.push({ lat: mid[0], lon: mid[1] });
+                }
+                if (excludePts.length >= 4) break;
+              }
+              if (excludePts.length > 0) {
+                const bpCtrl = new AbortController();
+                const bpTm = setTimeout(() => bpCtrl.abort(), 2800);
+                const bypassRoutes = await queryValhalla(f, t, bpCtrl.signal, false, excludePts);
+                clearTimeout(bpTm);
+                if (window.__osrmCtrl !== ctrl) return;
+                const maxBypassKm = Math.max(chosen.km * 1.45, chosen.km + 2.5);
+                let bestBypass = null;
+                for (const alt of bypassRoutes) {
+                  if (!alt || !alt.coords || alt.km > maxBypassKm) continue;
+                  const altPen = calcPen(analyzeRouteBadRoadZones(alt.coords));
+                  if (altPen + 0.01 < chosenPen && (!bestBypass || altPen < bestBypass.pen || (altPen === bestBypass.pen && alt.km < bestBypass.r.km))) {
+                    bestBypass = { r: alt, pen: altPen };
+                  }
+                }
+                if (bestBypass) {
+                  chosen = bestBypass.r;
+                  chosen.label = 'Об’їзд';
+                }
+              }
+            }
+          } catch (e) {}
         }
         if (chosen) {
           chosen.isMain = true;
