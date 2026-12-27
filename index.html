@@ -1014,6 +1014,7 @@
         // Priority 1: Exact driver-drawn village polygon overrides OSM labels & radius circles
         const polyV = findPolygonVillage(pt);
         if (polyV) return polyV;
+
         const exp = findExplicitVillage(pt);
         if (exp) {
           const dExp = haversineKm(pt.lat, pt.lng, exp.lat, exp.lng);
@@ -1040,7 +1041,9 @@
         if (!pt) return false;
         if (findPolygonVillage(pt)) return false;
         if (findExplicitVillage(pt)) return false;
-        return Boolean(pt.isLocal || haversineKm(pt.lat, pt.lng, 50.59867, 26.67517) <= 1.75);
+        const osmV = String(pt.osmVillage || '').toLowerCase();
+        if (osmV.includes('гоща')) return true;
+        return Boolean(pt.isLocal || haversineKm(pt.lat, pt.lng, 50.59867, 26.67517) <= 2.15);
       };
       const fInH = isHoshchaPt(from), tInH = isHoshchaPt(to);
       if (!isResolving && ((fInH && !tInH) || (!fInH && tInH))) {
@@ -1057,8 +1060,8 @@
       }
 
       let badRoadApplied = false, badRoadSurcharge = 0, badRoadReason = '';
-      const brPolyInfo = (!fixedApplied && state.osrmRouteCoords) ? analyzeRouteBadRoadZones(state.osrmRouteCoords) : { badKm: 0, surchargeRaw: 0, zoneNames: [] };
-      if (!fixedApplied && brPolyInfo.badKm >= 0.05 && brPolyInfo.surchargeRaw > 0) {
+      const brPolyInfo = state.osrmRouteCoords ? analyzeRouteBadRoadZones(state.osrmRouteCoords) : { badKm: 0, surchargeRaw: 0, zoneNames: [] };
+      if (brPolyInfo.badKm >= 0.05 && brPolyInfo.surchargeRaw > 0) {
         badRoadApplied = true;
         badRoadSurcharge = Math.max(5, Math.round((brPolyInfo.surchargeRaw * tripMult) / 5) * 5);
         badRoadReason = (brPolyInfo.redKm >= 0.05 && brPolyInfo.yellowKm >= 0.05)
@@ -1086,7 +1089,7 @@
         }
       }
       const raw = fixedApplied
-        ? (fixedBasePrice * tripMult * mult + extSum + pickupFee)
+        ? (fixedBasePrice * tripMult * mult + extSum + pickupFee + badRoadSurcharge)
         : ((Number(state.driverConfig.baseFare) + roadKm * rate * tripMult) * mult + extSum + pickupFee + badRoadSurcharge);
       const price = Math.max(Number(state.driverConfig.minFare), Math.round(raw / 5) * 5);
       const displayKm = isRoundTrip ? Math.round(roadKm * 2 * 10) / 10 : roadKm;
@@ -1733,9 +1736,10 @@
         const done = Array.isArray(data.history) ? data.history.find(h => h.id === state.myOrderId) : null;
         const declinedList = Array.isArray(data.declinedIds) ? data.declinedIds : [];
         const isDeclined = declinedList.includes(state.myOrderId);
-        const directStatus = data.orderStatuses && data.orderStatuses[state.myOrderId] ? data.orderStatuses[state.myOrderId].status : null;
+        const directObj = data.orderStatuses && data.orderStatuses[state.myOrderId] ? data.orderStatuses[state.myOrderId] : null;
+        const directStatus = directObj ? directObj.status : null;
         const curSt = state.myOrder ? state.myOrder.status : 'pending';
-        const rank = { pending: 0, accepted: 1, arrived: 2, in_progress: 3, completed: 4, declined: 4, expired: 4 };
+        const rank = { pending: 0, pending_busy: 0, accepted: 1, arrived: 2, in_progress: 3, completed: 4, declined: 4, expired: 4 };
         if (done || directStatus === 'completed') {
           state.myOrder = { ...(state.myOrder || {}), ...(done || {}), status: 'completed', completedAtMs: (state.myOrder && state.myOrder.completedAtMs) || (done && done.completedAtMs) || Date.now() };
           saveOrderToPaxHistory(state.myOrder);
@@ -1752,12 +1756,22 @@
         } else if (directStatus && state.myOrder && (rank[directStatus] ?? 0) >= (rank[curSt] ?? 0)) {
           const directPrice = data.orderStatuses && data.orderStatuses[state.myOrderId] && typeof data.orderStatuses[state.myOrderId].price === 'number' ? data.orderStatuses[state.myOrderId].price : state.myOrder.price;
           state.myOrder = { ...state.myOrder, status: directStatus, price: directPrice };
-        } else if (pending && curSt === 'pending') {
+        } else if (pending && (curSt === 'pending' || curSt === 'pending_busy')) {
           window.__paxMissingPolls = 0;
-          state.myOrder = { ...pending, status: 'pending' };
+          const isBusy = Boolean(pending.busyUntilMs || directStatus === 'pending_busy');
+          const busyMin = pending.busyDelayMin || (directObj && directObj.busyDelayMin) || state.myOrder?.busyDelayMin;
+          const busyUntil = pending.busyUntilMs || (directObj && directObj.busyUntilMs) || state.myOrder?.busyUntilMs;
+          const busyExp = pending.busyAutoExpireMs || (directObj && directObj.busyAutoExpireMs) || state.myOrder?.busyAutoExpireMs;
+          state.myOrder = {
+            ...pending,
+            status: isBusy ? 'pending_busy' : 'pending',
+            ...(busyMin ? { busyDelayMin: busyMin } : {}),
+            ...(busyUntil ? { busyUntilMs: busyUntil } : {}),
+            ...(busyExp ? { busyAutoExpireMs: busyExp } : {})
+          };
         } else if (state.myOrder && state.myOrder.status === 'expired') {
           /* keep expired state */
-        } else if (state.myOrder && curSt === 'pending' && state.myOrder.createdAtMs && (Date.now() - state.myOrder.createdAtMs > 60000)) {
+        } else if (state.myOrder && (curSt === 'pending' || curSt === 'pending_busy') && state.myOrder.createdAtMs && (Date.now() - state.myOrder.createdAtMs > 60000)) {
           window.__paxMissingPolls = (window.__paxMissingPolls || 0) + 1;
           if (window.__paxMissingPolls >= 3) {
             state.myOrder = { ...state.myOrder, status: 'declined' };
@@ -1871,14 +1885,18 @@
       return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
     }
     function getPaxPendingRemainingMs(o) {
+      if (!o) return null;
+      if (o.busyAutoExpireMs && Number(o.busyAutoExpireMs) > 0) {
+        return Number(o.busyAutoExpireMs) - Date.now();
+      }
       const tMin = Number(state.driverConfig.orderTimeoutMin ?? 7);
-      if (!tMin || tMin <= 0 || !o) return null;
+      if (!tMin || tMin <= 0) return null;
       const start = o.createdAtMs || (paxOrderSeenTs[o.id] ||= Date.now());
       return start + tMin * 60000 - Date.now();
     }
     let paxExpiringNow = false;
     async function expireMyOrderTimeout(orderId) {
-      if (paxExpiringNow || !state.myOrder || state.myOrder.id !== orderId || state.myOrder.status !== 'pending') return;
+      if (paxExpiringNow || !state.myOrder || state.myOrder.id !== orderId || !['pending', 'pending_busy'].includes(state.myOrder.status)) return;
       paxExpiringNow = true;
       try {
         if (activeFirebaseUrl) {
@@ -2953,15 +2971,20 @@
           const dMin = Math.max(1, Math.round(dKm * 2));
           driverEtaStr = ` (~${dKm} км • ~${dMin} хв)`;
         }
-        const paxRemMs = o.status === 'pending' ? getPaxPendingRemainingMs(o) : null;
+        const paxRemMs = (o.status === 'pending' || o.status === 'pending_busy') ? getPaxPendingRemainingMs(o) : null;
         const paxTimerPill = paxRemMs !== null
-          ? `<span id="paxPendingTimer" class="px-2.5 py-1 rounded-lg bg-slate-950/90 text-amber-300 font-mono text-xs sm:text-sm font-extrabold shadow-sm shrink-0">${formatPaxCountdown(paxRemMs)}</span>`
+          ? `<span id="paxPendingTimer" class="px-2.5 py-1 rounded-lg bg-slate-950/90 text-amber-300 font-mono text-xs sm:text-sm font-extrabold shadow-sm shrink-0 whitespace-nowrap">${formatPaxCountdown(paxRemMs)}</span>`
           : '';
         const statusBadges = {
           pending: {
             text: `<div class="flex items-center justify-between gap-2 w-full"><div class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full bg-white animate-ping shrink-0"></span><span class="font-extrabold leading-tight">Очікуємо підтвердження водія...</span></div>${paxTimerPill}</div>`,
             cls: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 text-white shadow-md shadow-amber-500/25',
             border: 'border-amber-500'
+          },
+          pending_busy: {
+            text: `<div class="space-y-1 w-full"><div class="flex items-start justify-between gap-2 w-full"><div class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse shrink-0"></span><span class="font-extrabold leading-tight">Водій зараз на іншому виклику</span></div>${paxTimerPill}</div><div class="text-[11px] font-semibold text-white/90">Орієнтовне очікування: ~${o.busyDelayMin || 15} хв. Можете зачекати або скасувати нижче.</div></div>`,
+            cls: 'bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 text-white shadow-md shadow-indigo-500/25',
+            border: 'border-indigo-500'
           },
           accepted: {
             text: `<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-950 animate-pulse shrink-0"></span><span>Замовлення прийнято! Водій ${state.driverConfig.driverName} виїхав${driverEtaStr ? ' — авто буде через' + driverEtaStr : ' до вас'}</span></div>`,
@@ -3006,8 +3029,8 @@
                 <button onclick="clearCompletedOrder()" type="button" class="py-3 px-3 rounded-xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-extrabold text-sm transition shadow-md">✨ Готово</button>
               </div>`
             : ''}
-          ${['pending', 'accepted', 'arrived', 'in_progress', 'completed'].includes(o.status) ? (() => {
-            const stepIdx = { pending: 0, accepted: 1, arrived: 2, in_progress: 3, completed: 4 }[o.status] ?? 0;
+          ${['pending', 'pending_busy', 'accepted', 'arrived', 'in_progress', 'completed'].includes(o.status) ? (() => {
+            const stepIdx = { pending: 0, pending_busy: 0, accepted: 1, arrived: 2, in_progress: 3, completed: 4 }[o.status] ?? 0;
             const steps = ['1. Запит', '2. Їде', '3. На місці', '4. В дорозі'];
             return `<div class="grid grid-cols-4 gap-1">${steps.map((lbl, idx) => {
               const cls = idx < stepIdx
@@ -3059,7 +3082,7 @@
                 <a href="tel:${cleanTel}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs text-center transition">📞 Подзвонити</a>
                 <a href="sms:${cleanTel}?body=${encodeURIComponent(smsText)}" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs text-center transition">💬 SMS водію</a>
                 <button onclick="copyMyOrder()" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs transition">📋 Скопіювати маршрут (Viber / Telegram)</button>
-                ${(o.status === 'pending' || o.status === 'accepted' || o.status === 'arrived') ? '<button onclick="cancelMyOrder()" type="button" class="w-full py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-xs transition">❌ Скасувати замовлення</button>' : ''}
+                ${(o.status === 'pending' || o.status === 'pending_busy' || o.status === 'accepted' || o.status === 'arrived') ? '<button onclick="cancelMyOrder()" type="button" class="w-full py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-xs transition">❌ Скасувати замовлення</button>' : ''}
               </div>`
           }
         `;
