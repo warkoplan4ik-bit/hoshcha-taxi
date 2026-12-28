@@ -210,7 +210,7 @@
         <!-- Collapsible Bottom Sheet Overlaid on the Map -->
         <div id="paxBottomSheet" class="relative w-full min-h-0 bg-white/[0.97] rounded-3xl shadow-[0_-12px_40px_rgba(2,6,23,0.22)] border border-slate-200/90 ring-1 ring-white/60 flex flex-col overflow-hidden transition-all duration-200 pointer-events-auto" style="max-height: 100%;">
         <!-- Luxury Dark Obsidian-Emerald Sticky Header (Price + Stats + Order CTA) -->
-        <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white px-3.5 pt-2 pb-2.5 border-b border-amber-400/25 shrink-0 space-y-2">
+        <div id="paxSheetSwipeHead" class="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white px-3.5 pt-2 pb-2.5 border-b border-amber-400/25 shrink-0 space-y-2" style="touch-action: none;">
           <div class="w-10 h-1 rounded-full bg-white/30 mx-auto"></div>
           <div class="flex items-center justify-between gap-2">
             <div id="sheetCompactSummary" class="min-w-0 flex-1 cursor-pointer select-none">
@@ -2723,7 +2723,7 @@
       });
     };
     function initMap() {
-      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
+      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
       setTimeout(() => paxMap && paxMap.invalidateSize(true), 120);
       if (window.ResizeObserver) {
         const tbEl = document.getElementById('tabBooking');
@@ -2733,8 +2733,18 @@
         new ResizeObserver(() => paxMap && paxMap.invalidateSize(false)).observe(document.getElementById('paxMapWrapper'));
       }
       let paxTileFallback = 0;
-      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: true }).addTo(paxMap);
-      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, crossOrigin: true });
+      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: true, keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: false }).addTo(paxMap);
+      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, crossOrigin: true, keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: false });
+      // v136: gentle haptic tick on map rotation
+      let _v136RotStep = 0;
+      paxMap.on('rotate', () => {
+        try {
+          if (!navigator.vibrate || typeof paxMap.getBearing !== 'function') return;
+          const b = Math.round(((paxMap.getBearing() % 360) + 360) % 360);
+          const step = Math.round(b / 15);
+          if (step !== _v136RotStep) { _v136RotStep = step; navigator.vibrate(b < 4 || b > 356 ? 14 : 5); }
+        } catch (e) {}
+      });
       paxTile.on('tileerror', () => {
         if (!isSat && paxTileFallback === 0) {
           paxTileFallback = 1;
@@ -3755,6 +3765,41 @@
       document.getElementById('btnToggleSheet').addEventListener('click', () => setSheetMinimized(!window.__sheetMinimized));
       document.getElementById('sheetCompactSummary').addEventListener('click', () => setSheetMinimized(!window.__sheetMinimized));
       document.getElementById('btnSheetQuickOrder').addEventListener('click', () => document.getElementById('btnSubmitOrder').click());
+
+      // v135: Clean swipe up/down on bottom sheet header to open/close form
+      (function() {
+        const head = document.getElementById('paxSheetSwipeHead');
+        if (!head) return;
+        let startY = null;
+        let swiped = false;
+        head.addEventListener('touchstart', (e) => {
+          if (e.target.closest('button, input, textarea, select, a')) return;
+          if (!e.touches || !e.touches.length) return;
+          startY = e.touches[0].clientY;
+          swiped = false;
+        }, { passive: true });
+        head.addEventListener('touchmove', (e) => {
+          if (startY === null || !e.touches || !e.touches.length) return;
+          const dy = e.touches[0].clientY - startY;
+          if (Math.abs(dy) > 12) swiped = true;
+        }, { passive: true });
+        head.addEventListener('touchend', (e) => {
+          if (startY === null) return;
+          const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : startY;
+          const dy = endY - startY;
+          startY = null;
+          if (dy < -28) {
+            setSheetMinimized(false);
+            try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+          } else if (dy > 28) {
+            setSheetMinimized(true);
+            try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+          }
+        }, { passive: true });
+        head.addEventListener('click', (e) => {
+          if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; }
+        }, true);
+      })();
 
       window.__paxExpanded = false;
       function setPaxExpanded(expand) {
