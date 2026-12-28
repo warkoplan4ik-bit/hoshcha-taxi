@@ -2180,7 +2180,21 @@
           if (fbKey) {
             liveOrderId = orderPayload.id;
             liveLastStatus = 'pending';
-            try { localStorage.setItem(LIVE_ACTIVE_KEY, JSON.stringify({ id: liveOrderId, fbKey, createdAt: Date.now() })); } catch (e) {}
+            try {
+              localStorage.setItem(LIVE_ACTIVE_KEY, JSON.stringify({
+                id: liveOrderId,
+                fbKey,
+                createdAt: Date.now(),
+                status: 'pending',
+                from: orderPayload.from,
+                to: orderPayload.to,
+                price: orderPayload.price,
+                distanceKm: orderPayload.distanceKm,
+                durationMin: orderPayload.durationMin,
+                payment: orderPayload.payment,
+                comment: orderPayload.comment || ''
+              }));
+            } catch (e) {}
             // Best-effort Telegram notification via Vercel /api/tg
             try {
               const fromName = (orderPayload.from && orderPayload.from.name) ? orderPayload.from.name : String(orderPayload.from || '');
@@ -2220,7 +2234,17 @@
           }
           if (['pending', 'pending_busy', 'accepted', 'arrived', 'in_progress', 'completed'].includes(st)) {
             playSound(st === 'pending' ? 'sent' : st);
+            if (st !== 'completed' && screen !== 'tracker') {
+              showScreen('tracker');
+            }
             renderTrackerState(st);
+            try {
+              const cur = JSON.parse(localStorage.getItem(LIVE_ACTIVE_KEY) || 'null');
+              if (cur && cur.id === liveOrderId) {
+                cur.status = st;
+                localStorage.setItem(LIVE_ACTIVE_KEY, JSON.stringify(cur));
+              }
+            } catch (e) {}
             if (st === 'completed') {
               try { localStorage.removeItem(LIVE_ACTIVE_KEY); } catch (e) {}
               liveOrderId = null;
@@ -2312,13 +2336,42 @@
         });
       }
 
-      // Restore active live order if page reloaded mid-trip
+      // Restore active live order screen IMMEDIATELY when passenger reopens the app mid-trip
       try {
         const savedAct = JSON.parse(localStorage.getItem(LIVE_ACTIVE_KEY) || 'null');
         if (savedAct && savedAct.id) {
           liveOrderId = savedAct.id;
+          if (savedAct.from && Number.isFinite(Number(savedAct.from.lat))) {
+            ptA = { name: savedAct.from.name || 'Точка А', lat: Number(savedAct.from.lat), lng: Number(savedAct.from.lng) };
+          }
+          if (savedAct.to && Number.isFinite(Number(savedAct.to.lat))) {
+            ptB = { name: savedAct.to.name || 'Точка Б', lat: Number(savedAct.to.lat), lng: Number(savedAct.to.lng) };
+          }
+          if (savedAct.price) currentRoute.price = Number(savedAct.price);
+          if (savedAct.distanceKm) currentRoute.km = Number(savedAct.distanceKm);
+          if (savedAct.durationMin) currentRoute.min = Number(savedAct.durationMin);
+          updateHomeLabels();
+          showScreen('tracker');
+          renderTrackerState(savedAct.status || 'pending');
+          if (ptA && ptB) {
+            clearOverlays();
+            markerA = L.marker([ptA.lat, ptA.lng], { icon: badgeIcon('А', '#16a34a') }).addTo(map);
+            markerB = L.marker([ptB.lat, ptB.lng], { icon: badgeIcon('Б', '#101828') }).addTo(map);
+            routeLine = L.polyline([[ptA.lat, ptA.lng], [ptB.lat, ptB.lng]], { color: '#18a558', weight: 5, opacity: 0.9 }).addTo(map);
+            try { map.fitBounds(routeLine.getBounds(), { paddingTopLeft: [44, 72], paddingBottomRight: [44, 290], maxZoom: 16 }); } catch (e) {}
+          }
           pollLiveOrderStatus();
         }
+      } catch (e) {}
+
+      // Instantly refresh driver status & active order when unlocking phone or switching back to app
+      try {
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            pollLiveDriverPublic();
+            if (liveOrderId) pollLiveOrderStatus();
+          }
+        });
       } catch (e) {}
 
       // ==================== v138 FULL v117 PARITY MODULES ====================
