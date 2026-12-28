@@ -1545,6 +1545,7 @@
             const rt = d && d.routes && d.routes[0];
             if (rt && screen === 'order') {
               const rCoords = rt.geometry.coordinates.map(c => [c[1], c[0]]);
+              currentRoute.coords = rCoords;
               currentRoute.km = Math.round((rt.distance / 1000) * 10) / 10;
               currentRoute.min = Math.max(2, Math.round(rt.duration / 60));
               if (routeLine) map.removeLayer(routeLine);
@@ -2062,22 +2063,47 @@
           }
         }
 
-        // Render live red/yellow badRoadPolygons from driver
+        // Render live red/yellow badRoadPolygons from driver ABOVE the green routeLine
+        if (!map.getPane('badRoadPane')) {
+          const brPane = map.createPane('badRoadPane');
+          brPane.style.zIndex = '450';
+          brPane.style.pointerEvents = 'none';
+        }
         if (!liveBadRoadLayer) liveBadRoadLayer = L.layerGroup().addTo(map);
         liveBadRoadLayer.clearLayers();
-        const bz = Array.isArray(pub.badRoadPolygons) ? pub.badRoadPolygons : [];
-        bz.forEach(seg => {
-          const pts = Array.isArray(seg.points) ? seg.points : (Array.isArray(seg.pts) ? seg.pts : []);
-          if (pts.length < 2) return;
-          const q = (seg.quality || seg.level || 'red').toLowerCase();
-          if (q === 'green') return;
-          const latlngs = pts.map(p => Array.isArray(p) ? [p[0], p[1]] : [p.lat, p.lng]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-          if (latlngs.length < 2) return;
-          L.polyline(latlngs, {
-            color: q === 'yellow' ? '#f59e0b' : '#ef4444',
-            weight: 5, opacity: 0.72, lineCap: 'round'
-          }).addTo(liveBadRoadLayer);
-        });
+        if (pub.badRoadEnabled !== false) {
+          const bz = Array.isArray(pub.badRoadPolygons) ? pub.badRoadPolygons : [];
+          bz.forEach(seg => {
+            const pts = Array.isArray(seg.points) ? seg.points : (Array.isArray(seg.pts) ? seg.pts : []);
+            if (pts.length < 2) return;
+            const q = String(seg.quality || seg.level || 'red').toLowerCase();
+            if (q === 'green') return;
+            const latlngs = pts
+              .map(p => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.lat), Number(p.lng)])
+              .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+            if (latlngs.length < 2) return;
+            // Subtle white halo so bad-road segments pop clearly on top of green route & satellite tiles
+            L.polyline(latlngs, {
+              pane: 'badRoadPane',
+              color: '#ffffff',
+              weight: 9,
+              opacity: 0.85,
+              lineCap: 'round',
+              lineJoin: 'round',
+              interactive: false
+            }).addTo(liveBadRoadLayer);
+            L.polyline(latlngs, {
+              pane: 'badRoadPane',
+              color: q === 'yellow' ? '#f59e0b' : '#ef4444',
+              weight: 5.5,
+              opacity: 0.95,
+              dashArray: q === 'yellow' ? '10 6' : null,
+              lineCap: 'round',
+              lineJoin: 'round',
+              interactive: false
+            }).addTo(liveBadRoadLayer);
+          });
+        }
       }
 
       async function pollLiveDriverPublic() {
