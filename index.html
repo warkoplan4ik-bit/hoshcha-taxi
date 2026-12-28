@@ -49,187 +49,10 @@
     button { transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
     button:active:not(:disabled) { transform: scale(0.98); }
   
-    /* ===== v119 Modern Bolt/Uklon Light Theme & Animated Pin ===== */
-    #boltCenterPin.v119-pin {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-top: -54px;
-      pointer-events: none;
-    }
-    #boltCenterPin.v119-pin .pin-body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      transform: translateY(0) scale(1);
-      transition: transform 0.12s cubic-bezier(0.22, 1.4, 0.36, 1);
-      will-change: transform;
-    }
-    #boltCenterPin.v119-pin.dragging .pin-body {
-      transform: translateY(-15px) scale(1.06);
-      transition: transform 0.08s cubic-bezier(0.2, 0.9, 0.2, 1);
-    }
-    #boltCenterPin.v119-pin #boltCenterBadge {
-      width: 40px !important;
-      height: 40px !important;
-      border-radius: 9999px;
-      background: #0f172a !important;
-      color: #ffffff !important;
-      border: 2.5px solid #ffffff;
-      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.32);
-      transition: background 0.16s ease, box-shadow 0.16s ease;
-    }
-    #boltCenterPin.v119-pin.mode-from #boltCenterBadge {
-      background: #16a34a !important;
-      box-shadow: 0 10px 22px rgba(22, 163, 74, 0.38);
-    }
-    #boltCenterPin.v119-pin .pin-stem {
-      width: 3.5px;
-      height: 14px;
-      background: #0f172a;
-      border-radius: 0 0 9999px 9999px;
-      margin-top: -2px;
-      transition: background 0.16s ease;
-    }
-    #boltCenterPin.v119-pin.mode-from .pin-stem { background: #16a34a; }
-    #boltCenterPin.v119-pin .pin-ground {
-      width: 10px;
-      height: 5px;
-      border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.28);
-      margin-top: 1px;
-      transition: transform 0.16s ease, opacity 0.16s ease;
-    }
-    #boltCenterPin.v119-pin.dragging .pin-ground { transform: scale(0.6); opacity: 0.4; }
-    #boltCenterPin.v119-pin .pin-exact-dot {
-      position: absolute;
-      bottom: 1px;
-      width: 5px;
-      height: 5px;
-      border-radius: 9999px;
-      background: #0f172a;
-      opacity: 0;
-      transition: opacity 0.1s ease;
-    }
-    #boltCenterPin.v119-pin.dragging .pin-exact-dot { opacity: 0.95; }
-    #boltCenterPin.v119-pin.mode-from .pin-exact-dot { background: #16a34a; }
-    #boltCenterPin.v119-pin .pin-pulse-ring {
-      position: absolute;
-      bottom: -2px;
-      width: 10px;
-      height: 10px;
-      border-radius: 9999px;
-      border: 2.5px solid #16a34a;
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.45);
-    }
-    #boltCenterPin.v119-pin.settled .pin-pulse-ring {
-      animation: v119PinPulse 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-    }
-    @keyframes v119PinPulse {
-      0% { opacity: 0.9; transform: scale(0.45); }
-      100% { opacity: 0; transform: scale(3.2); }
-    }
-    #paxBottomSheet.is-moving {
-      opacity: 0.68 !important;
-      transition: opacity 0.12s ease !important;
-    }
-    /* Crisp light edge-to-edge bottom sheet on mobile */
-    @media (max-width: 1023px) {
-      #paxSheetContainer {
-        bottom: 0 !important;
-        left: 0 !important;
-        right: 0 !important;
-        gap: 6px !important;
-      }
-      #paxBottomSheet {
-        border-radius: 26px 26px 0 0 !important;
-        border-left: 0 !important;
-        border-right: 0 !important;
-        border-bottom: 0 !important;
-        box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.16) !important;
-      }
-      #mapPointPickerRow {
-        padding-left: 10px;
-        padding-right: 10px;
-      }
-      #routeChoiceBar {
-        padding-left: 10px;
-        padding-right: 10px;
-      }
-    }
-    /* Modern white top header & clean buttons */
-    #paxBottomSheet .v119-sheet-head {
-      background: #ffffff !important;
-      color: #0f172a !important;
-      border-bottom: 1px solid #f1f5f9 !important;
-    }
-    #paxBottomSheet .v119-sheet-head .v119-handle {
-      background: #cbd5e1 !important;
-      width: 40px !important;
-      height: 4.5px !important;
-    }
-    #paxBottomSheet #paxTotalPrice {
-      background: none !important;
-      -webkit-text-fill-color: #0f172a !important;
-      color: #0f172a !important;
-      font-size: 1.55rem !important;
-      line-height: 1 !important;
-    }
-    #paxBottomSheet #sheetMiniTitle {
-      color: #0f172a !important;
-      font-weight: 800 !important;
-    }
-    #paxBottomSheet #paxRouteStats {
-      color: #64748b !important;
-      font-weight: 600 !important;
-    }
-    #paxBottomSheet #paxTariffTypeBadge {
-      background: #ecfdf5 !important;
-      color: #047857 !important;
-      border: 1px solid #a7f3d0 !important;
-    }
-    #paxBottomSheet #btnToggleSheet {
-      background: #f1f5f9 !important;
-      color: #0f172a !important;
-      box-shadow: none !important;
-      border: 1px solid #e2e8f0 !important;
-    }
-    #paxBottomSheet #btnSubmitOrder {
-      background: #16a34a !important;
-      color: #ffffff !important;
-      border-radius: 14px !important;
-      font-size: 0.95rem !important;
-      padding-top: 0.72rem !important;
-      padding-bottom: 0.72rem !important;
-      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.28) !important;
-    }
-    #paxBottomSheet #btnSubmitOrder:hover {
-      background: #15803d !important;
-    }
-    #paxBottomSheet #btnHeaderRefreshOrder {
-      background: #f1f5f9 !important;
-      color: #0f172a !important;
-      border: 1px solid #e2e8f0 !important;
-    }
-    #paxBottomSheet #paxDistanceLimitWarn {
-      background: #fef3c7 !important;
-      color: #92400e !important;
-      border-color: #fde68a !important;
-    }
-    /* Hide noisy full-width dark confirm banner slightly lighter */
-    #btnConfirmCenterPin {
-      background: rgba(15, 23, 42, 0.92) !important;
-      border-radius: 9999px !important;
-    }
-
-  
-    /* ===== v121 True Full-Screen Bolt/Uklon Layout ===== */
+    /* ===== v122 Clean Full-Screen Bolt/Uklon UI (Zero Overlaps) ===== */
     html, body { height: 100dvh; overflow: hidden; margin: 0; padding: 0; }
-    body.v121-fullscreen-app { background: #e2e8f0 !important; }
-    header.v121-header {
+    body.v122-app { background: #e2e8f0 !important; }
+    header.v122-header {
       position: fixed !important;
       top: max(10px, env(safe-area-inset-top, 10px)) !important;
       left: 10px !important;
@@ -241,13 +64,13 @@
       pointer-events: none !important;
       height: auto !important;
     }
-    header.v121-header > div {
+    header.v122-header > div {
       max-width: 100% !important;
       padding: 0 !important;
       height: auto !important;
       pointer-events: none !important;
     }
-    header.v121-header .v121-brand-pill {
+    .v122-brand-pill {
       pointer-events: auto !important;
       background: rgba(15, 23, 42, 0.94) !important;
       backdrop-filter: blur(10px);
@@ -256,11 +79,22 @@
       padding: 5px 12px 5px 6px !important;
       box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28) !important;
     }
-    header.v121-header .v121-actions-pill {
-      pointer-events: auto !important;
-      gap: 6px !important;
+    header.v122-header #paxDriverOnlineTag {
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      font-size: 10.5px !important;
+      line-height: 1.1 !important;
+      color: #6ee7b7 !important;
+      gap: 4px !important;
     }
-    header.v121-header .v121-icon-btn {
+    .v122-top-actions {
+      pointer-events: auto !important;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .v122-circle-btn {
       width: 38px !important;
       height: 38px !important;
       padding: 0 !important;
@@ -270,24 +104,15 @@
       justify-content: center !important;
       box-shadow: 0 6px 18px rgba(15, 23, 42, 0.20) !important;
     }
-    header.v121-header #btnOpenProfile {
+    header.v122-header #btnOpenProfile {
       height: 38px !important;
       border-radius: 9999px !important;
-      background: rgba(255, 255, 255, 0.96) !important;
+      background: rgba(255, 255, 255, 0.97) !important;
       color: #0f172a !important;
-      border: 1px solid rgba(226, 232, 240, 0.95) !important;
+      border: 1px solid #e2e8f0 !important;
       box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16) !important;
     }
-    header.v121-header #paxDriverOnlineTag {
-      padding: 0 !important;
-      border: 0 !important;
-      background: transparent !important;
-      font-size: 10.5px !important;
-      line-height: 1.1 !important;
-      color: #6ee7b7 !important;
-      gap: 5px !important;
-    }
-    main.v121-main {
+    main.v122-main {
       position: fixed !important;
       inset: 0 !important;
       max-width: 100% !important;
@@ -310,7 +135,7 @@
     }
     #tabPlaces, #tabHistory {
       position: fixed !important;
-      top: 64px !important;
+      top: 62px !important;
       left: 10px !important;
       right: 10px !important;
       bottom: 12px !important;
@@ -320,46 +145,215 @@
       box-shadow: 0 18px 44px rgba(15, 23, 42, 0.25) !important;
       margin: 0 !important;
     }
-    /* Move floating map controls cleanly below our floating top bar */
-    #paxMapWrapper .v121-map-controls {
-      top: 58px !important;
+    /* Secondary map controls cleanly below header — zero overlap! */
+    #paxMapWrapper .v122-map-subbar {
+      position: absolute !important;
+      top: 60px !important;
       left: 10px !important;
       right: 10px !important;
+      z-index: 410 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      gap: 6px !important;
+      pointer-events: none !important;
     }
+    #btnExpandMap { display: none !important; }
     #btnMapFloatingGps {
-      top: 100px !important;
+      top: 104px !important;
       right: 10px !important;
+      z-index: 410 !important;
     }
     #confirmCenterWrap {
-      top: 100px !important;
+      top: 104px !important;
       left: 10px !important;
-      right: 60px !important;
+      right: 58px !important;
+      z-index: 410 !important;
     }
-    /* Hide Leaflet rotate button overlap on top-left; move it cleanly under controls */
+    #btnConfirmCenterPin {
+      background: rgba(15, 23, 42, 0.94) !important;
+      border-radius: 9999px !important;
+      padding: 9px 14px !important;
+    }
     .leaflet-top.leaflet-left {
-      top: 98px !important;
+      top: 56px !important;
       left: 6px !important;
     }
-    /* Slim floating tab bar tucked inside bottom sheet header */
-    #v121TabRow {
+    /* Animated Bolt/Uklon center pin — STRICTLY behind solid white sheet (z-index 380 < 520) */
+    #v122PinLayer {
+      position: absolute !important;
+      inset: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      pointer-events: none !important;
+      z-index: 380 !important;
+    }
+    #boltCenterPin.v122-pin {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -120px;
+      pointer-events: none;
+    }
+    #boltCenterPin.v122-pin .pin-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translateY(0) scale(1);
+      transition: transform 0.12s cubic-bezier(0.22, 1.4, 0.36, 1);
+      will-change: transform;
+    }
+    #boltCenterPin.v122-pin.dragging .pin-body {
+      transform: translateY(-15px) scale(1.06);
+      transition: transform 0.08s cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+    #boltCenterPin.v122-pin #boltCenterBadge {
+      width: 40px !important;
+      height: 40px !important;
+      border-radius: 9999px;
+      background: #0f172a !important;
+      color: #ffffff !important;
+      border: 2.5px solid #ffffff !important;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.32) !important;
+    }
+    #boltCenterPin.v122-pin.mode-from #boltCenterBadge {
+      background: #16a34a !important;
+      box-shadow: 0 10px 22px rgba(22, 163, 74, 0.38) !important;
+    }
+    #boltCenterPin.v122-pin .pin-stem {
+      width: 3.5px;
+      height: 14px;
+      background: #0f172a;
+      border-radius: 0 0 9999px 9999px;
+      margin-top: -2px;
+    }
+    #boltCenterPin.v122-pin.mode-from .pin-stem { background: #16a34a; }
+    #boltCenterPin.v122-pin .pin-ground {
+      width: 10px;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.28);
+      margin-top: 1px;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    #boltCenterPin.v122-pin.dragging .pin-ground { transform: scale(0.6); opacity: 0.4; }
+    #boltCenterPin.v122-pin .pin-exact-dot {
+      position: absolute;
+      bottom: 1px;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: #0f172a;
+      opacity: 0;
+    }
+    #boltCenterPin.v122-pin.dragging .pin-exact-dot { opacity: 0.95; }
+    #boltCenterPin.v122-pin.mode-from .pin-exact-dot { background: #16a34a; }
+    #boltCenterPin.v122-pin .pin-pulse-ring {
+      position: absolute;
+      bottom: -2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      border: 2.5px solid #16a34a;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.45);
+    }
+    #boltCenterPin.v122-pin.settled .pin-pulse-ring {
+      animation: v122PinPulse 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+    @keyframes v122PinPulse {
+      0% { opacity: 0.9; transform: scale(0.45); }
+      100% { opacity: 0; transform: scale(3.2); }
+    }
+    /* Solid opaque white bottom sheet ABOVE pin (z-index 520) — zero bleed-through! */
+    #paxSheetContainer {
+      z-index: 520 !important;
+    }
+    @media (max-width: 1023px) {
+      #paxSheetContainer {
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        gap: 6px !important;
+      }
+      #paxBottomSheet {
+        background: #ffffff !important;
+        opacity: 1 !important;
+        border-radius: 26px 26px 0 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 0 !important;
+        box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.18) !important;
+      }
+      #mapPointPickerRow, #routeChoiceBar {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+    }
+    #paxBottomSheet .v122-sheet-head {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-bottom: 1px solid #f1f5f9 !important;
+    }
+    #paxBottomSheet .v122-handle {
+      background: #cbd5e1 !important;
+      width: 40px !important;
+      height: 4.5px !important;
+    }
+    #paxBottomSheet #paxTotalPrice {
+      background: none !important;
+      -webkit-text-fill-color: #0f172a !important;
+      color: #0f172a !important;
+      font-size: 1.55rem !important;
+      line-height: 1 !important;
+      white-space: nowrap !important;
+    }
+    #paxBottomSheet #sheetMiniTitle { color: #0f172a !important; font-weight: 800 !important; }
+    #paxBottomSheet #paxRouteStats { color: #64748b !important; font-weight: 600 !important; }
+    #paxBottomSheet #paxTariffTypeBadge {
+      background: #ecfdf5 !important;
+      color: #047857 !important;
+      border: 1px solid #a7f3d0 !important;
+    }
+    #paxBottomSheet #btnToggleSheet {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      border: 1px solid #e2e8f0 !important;
+      box-shadow: none !important;
+      font-weight: 800 !important;
+      ring: 0 !important;
+    }
+    #paxBottomSheet #btnSubmitOrder {
+      background: #16a34a !important;
+      color: #ffffff !important;
+      border-radius: 14px !important;
+      font-size: 0.95rem !important;
+      padding-top: 0.7rem !important;
+      padding-bottom: 0.7rem !important;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.25) !important;
+      white-space: nowrap !important;
+    }
+    #paxBottomSheet #btnSubmitOrder:hover { background: #15803d !important; }
+    #paxBottomSheet #paxPaymentDue, #paxBottomSheet [id*="Price"], #paxBottomSheet [id*="price"] {
+      white-space: nowrap;
+    }
+    #v122TabRow {
       background: #f8fafc !important;
       border: 1px solid #e2e8f0 !important;
       border-radius: 14px !important;
       padding: 3px !important;
-      box-shadow: none !important;
     }
-    #v121TabRow button {
-      padding: 6px 8px !important;
+    #v122TabRow button {
+      padding: 5px 8px !important;
       font-size: 11.5px !important;
       border-radius: 10px !important;
     }
-    #v121TabRow button.bg-slate-950 {
+    #v122TabRow button.bg-slate-950 {
       background: #0f172a !important;
       color: #ffffff !important;
-    }
-    /* Make pin sit dead-center in upper visible map zone above sheet */
-    #boltCenterPin.v119-pin {
-      margin-top: -120px !important;
     }
 
   </style>
@@ -369,16 +363,16 @@
     button:active { transform: scale(0.985); }
   </style>
 </head>
-<body class="v121-fullscreen-app text-slate-900 min-h-[100dvh] flex flex-col">
+<body class="v122-app text-slate-900 min-h-[100dvh] flex flex-col">
   <div id="netStatusBanner" class="hidden fixed bottom-3 left-3 right-3 z-[9998] max-w-md mx-auto rounded-2xl bg-red-600/95 text-white border border-red-300 shadow-2xl px-3.5 py-2 text-center text-xs font-extrabold tracking-wide">
     📡 Немає зв'язку з сервером — повтор...
   </div>
 
 
-  <!-- v121 Floating Bolt/Uklon Pill Header -->
-  <header class="v121-header text-white">
+  <!-- v122 Floating Single-Row Header -->
+  <header class="v122-header text-white">
     <div class="flex items-center justify-between gap-2">
-      <div class="v121-brand-pill flex items-center gap-2 min-w-0">
+      <div class="v122-brand-pill flex items-center gap-2 min-w-0">
         <div class="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-slate-950 font-black text-sm shrink-0">Г</div>
         <div class="truncate leading-tight">
           <div class="font-extrabold text-[12.5px] text-white whitespace-nowrap">Гоща Таксі</div>
@@ -388,12 +382,12 @@
           </span>
         </div>
       </div>
-      <div class="v121-actions-pill flex items-center shrink-0">
-        <button id="btnQuickCallDriver" type="button" title="Телефон водія" class="v121-icon-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black">📞</button>
-        <button id="btnShareApp" type="button" title="Поділитися додатком" class="v121-icon-btn bg-white/95 hover:bg-white text-slate-800 border border-slate-200 text-sm">📤</button>
+      <div class="v122-top-actions shrink-0">
+        <button id="btnQuickCallDriver" type="button" title="Телефон водія" class="v122-circle-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black">📞</button>
+        <button id="btnShareApp" type="button" title="Поділитися додатком" class="v122-circle-btn bg-white/97 hover:bg-white text-slate-800 border border-slate-200 text-sm">📤</button>
         <button id="btnOpenProfile" type="button" class="px-2.5 text-xs font-extrabold flex items-center gap-1">
           <span>👤</span>
-          <span id="hdrProfileName" class="max-w-[70px] truncate">Профіль</span>
+          <span id="hdrProfileName" class="max-w-[72px] truncate">Профіль</span>
         </button>
       </div>
     </div>
@@ -406,7 +400,7 @@
   </div>
 
   <!-- Main Passenger Booking -->
-  <main class="v121-main flex-1 flex flex-col">
+  <main class="v122-main flex-1 flex flex-col">
 
 
     <!-- Dedicated Villages & Landmarks Tab -->
@@ -461,7 +455,7 @@
         <div id="passengerMap" class="w-full h-full" style="cursor: crosshair;"></div>
 
         <!-- Top Floating Map Controls (Right-aligned so Leaflet +/- zoom stays clear) -->
-        <div class="absolute top-2.5 left-14 right-2.5 z-[400] flex items-center justify-end gap-1.5 pointer-events-none">
+        <div class="v122-map-subbar">
           <div class="flex items-center gap-1 pointer-events-auto shrink-0">
             <button id="btnExpandMap" type="button" class="text-[10px] sm:text-[11px] font-extrabold text-white bg-slate-900 hover:bg-slate-800 shadow-md border border-slate-700 px-2 py-1 rounded-xl whitespace-nowrap">⛶ Весь екран</button>
             <button id="btnPaxSatToggle" type="button" class="text-[10px] sm:text-[11px] font-bold text-slate-700 bg-white/95 hover:bg-white shadow-md border border-slate-200 px-2 py-1 rounded-xl whitespace-nowrap">Супутник</button>
@@ -469,9 +463,9 @@
           </div>
         </div>
 
-        <!-- Bolt-style Center Pin -->
-        <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-[400]">
-          <div id="boltCenterPin" class="v119-pin">
+        <!-- v122 Bolt-style Animated Center Pin (Strictly behind white sheet) -->
+        <div id="v122PinLayer">
+          <div id="boltCenterPin" class="v122-pin">
             <div class="pin-body">
               <div id="boltCenterBadge" class="font-black text-sm flex items-center justify-center">Б</div>
               <div class="pin-stem"></div>
@@ -511,9 +505,9 @@
         <!-- Collapsible Bottom Sheet Overlaid on the Map -->
         <div id="paxBottomSheet" class="relative w-full min-h-0 bg-white/[0.97] rounded-3xl shadow-[0_-12px_40px_rgba(2,6,23,0.22)] border border-slate-200/90 ring-1 ring-white/60 flex flex-col overflow-hidden transition-all duration-200 pointer-events-auto" style="max-height: 100%;">
         <!-- Luxury Dark Obsidian-Emerald Sticky Header (Price + Stats + Order CTA) -->
-        <div class="v119-sheet-head px-4 pt-2 pb-3 shrink-0 space-y-2.5">
-          <div class="v119-handle rounded-full mx-auto"></div>
-          <div id="v121TabRow" class="grid grid-cols-3 gap-1">
+        <div class="v122-sheet-head px-4 pt-2 pb-3 shrink-0 space-y-2">
+          <div class="v122-handle rounded-full mx-auto"></div>
+          <div id="v122TabRow" class="grid grid-cols-3 gap-1">
             <button id="tabBtnBooking" type="button" class="font-bold bg-slate-950 text-white transition whitespace-nowrap">🚕 Поїздка</button>
             <button id="tabBtnPlaces" type="button" class="font-bold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">🏘️ Місця</button>
             <button id="tabBtnHistory" type="button" class="font-bold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">🕘 Історія</button>
@@ -3062,7 +3056,7 @@
       });
     };
     function initMap() {
-      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
+      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: false, tap: false, touchZoom: true, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
       setTimeout(() => paxMap && paxMap.invalidateSize(true), 120);
       if (window.ResizeObserver) {
         const tbEl = document.getElementById('tabBooking');
@@ -3077,26 +3071,21 @@
       // v118: gentle haptic ticks when rotating the map
       window.paxHaptic = (ms = 10) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
       let _lastRotStep = 0;
-      // v119: Bolt/Uklon animated center pin + instant haptic settle + sheet dim
-      const _v119Pin = document.getElementById('boltCenterPin');
-      const _v119Sheet = document.getElementById('paxBottomSheet');
-      const _syncV119PinMode = () => {
-        if (!_v119Pin) return;
-        _v119Pin.classList.toggle('mode-from', state.paxPinTarget === 'from');
-      };
-      setInterval(_syncV119PinMode, 350);
+      // v122: animated Bolt/Uklon center pin (zero sheet transparency bleed!)
+      const _v122Pin = document.getElementById('boltCenterPin');
+      setInterval(() => {
+        if (_v122Pin) _v122Pin.classList.toggle('mode-from', state.paxPinTarget === 'from');
+      }, 300);
       paxMap.on('movestart', () => {
-        if (_v119Pin) { _v119Pin.classList.remove('settled'); _v119Pin.classList.add('dragging'); }
-        if (_v119Sheet) _v119Sheet.classList.add('is-moving');
+        if (_v122Pin) { _v122Pin.classList.remove('settled'); _v122Pin.classList.add('dragging'); }
         if (window.paxHaptic) window.paxHaptic(8);
       });
       paxMap.on('moveend', () => {
-        if (_v119Pin) {
-          _v119Pin.classList.remove('dragging');
-          void _v119Pin.offsetWidth;
-          _v119Pin.classList.add('settled');
+        if (_v122Pin) {
+          _v122Pin.classList.remove('dragging');
+          void _v122Pin.offsetWidth;
+          _v122Pin.classList.add('settled');
         }
-        if (_v119Sheet) _v119Sheet.classList.remove('is-moving');
         if (window.paxHaptic) window.paxHaptic(14);
       });
       paxMap.on('rotate', () => {
@@ -3616,7 +3605,7 @@
       const isCard = payVal === 'Переказ на картку';
       const m = state.paxFrom && state.paxTo ? computeMetrics(state.paxFrom, state.paxTo, state.paxExtras) : null;
       if (inlinePrice) {
-        inlinePrice.textContent = m ? (`До сплати: ${m.price} ₴` + (m.pickupFee > 0 ? ` (подача +${m.pickupFee} ₴)` : '')) : `від ${state.driverConfig.minFare} ₴`;
+        inlinePrice.textContent = m ? (`<span class="whitespace-nowrap">До сплати:&nbsp;</span>${m.price} ₴` + (m.pickupFee > 0 ? ` (подача +${m.pickupFee} ₴)` : '')) : `від ${state.driverConfig.minFare} ₴`;
       }
 
       if (cashBox) {
@@ -4105,8 +4094,8 @@
         sheet.style.maxHeight = min ? 'none' : '100%';
         btn.textContent = min ? '▲ Форма' : '▼ Мапа';
         btn.className = min
-          ? 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-300 to-emerald-400 hover:from-amber-200 hover:to-emerald-300 text-slate-950 text-xs font-black shadow-lg shadow-amber-400/40 ring-2 ring-amber-200/80 transition shrink-0'
-          : 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-400 hover:to-cyan-400 text-white text-xs font-extrabold shadow-lg shadow-blue-500/30 ring-1 ring-white/25 transition shrink-0';
+          ? 'px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition shrink-0 whitespace-nowrap'
+          : 'px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-200 text-xs font-extrabold transition shrink-0 whitespace-nowrap';
         const stLbl = document.getElementById('paxHdrStToggleLabel');
         if (stLbl) {
           const isDone = state.myOrder && state.myOrder.status === 'completed';
@@ -4127,6 +4116,7 @@
       document.getElementById('btnToggleSheet').addEventListener('click', () => setSheetMinimized(!window.__sheetMinimized));
       document.getElementById('sheetCompactSummary').addEventListener('click', () => setSheetMinimized(!window.__sheetMinimized));
       document.getElementById('btnSheetQuickOrder').addEventListener('click', () => document.getElementById('btnSubmitOrder').click());
+      setSheetMinimized(true);
 
       window.__paxExpanded = false;
       function setPaxExpanded(expand) {
