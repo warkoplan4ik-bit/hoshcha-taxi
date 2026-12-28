@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hoshcha-taxi-v123';
+const CACHE_NAME = 'hoshcha-taxi-v126';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
@@ -10,7 +10,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
 self.addEventListener('push', (e) => {
-  let data = { title: 'Таксі Гоща', body: 'Оновлення поїздки', url: '/' };
+  let data = { title: 'Таксі Гоща', body: 'Оновлення поїздки', url: '/', tag: 'hoshcha-taxi-order', ts: Date.now() };
   try {
     if (e.data) data = { ...data, ...e.data.json() };
   } catch (err) {
@@ -22,9 +22,11 @@ self.addEventListener('push', (e) => {
       icon: 'icon-192.png',
       badge: 'icon-192.png',
       vibrate: [400, 150, 400, 150, 600],
-      tag: 'hoshcha-taxi-order',
+      tag: data.tag || 'hoshcha-taxi-order',
       renotify: true,
       requireInteraction: true,
+      silent: false,
+      timestamp: data.ts || Date.now(),
       data: { url: data.url || '/' }
     })
   );

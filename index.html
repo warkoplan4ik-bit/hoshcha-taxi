@@ -810,16 +810,7 @@
           const sub = await getOrSubscribePaxPush();
           if (sub && state.myOrderId && activeFirebaseUrl) {
             if (state.myOrder) state.myOrder.pushSubscription = sub;
-            if (state.myOrder && state.myOrder.status === 'completed') {
-          if (!state.myOrder.completedAtMs) state.myOrder.completedAtMs = Date.now();
-          saveOrderToPaxHistory(state.myOrder);
-          if (Date.now() - state.myOrder.completedAtMs > PAX_COMPLETED_TTL_MS) {
-            state.myOrderId = null;
-            state.myOrder = null;
-            lastNotifiedStatus = null;
-          }
-        }
-        saveMyOrderState();
+            saveMyOrderState();
             fetch(`${activeFirebaseUrl}/hoshcha_taxi/orderStatuses/${state.myOrderId}.json`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
@@ -1445,12 +1436,14 @@
         const osmV = String(pt.osmVillage || '').trim().toLowerCase();
         const knownOsm = osmV && allVillages.some(p => { const vn = cleanName(p.name); return vn.length >= 4 && osmV.includes(vn); });
         if (osmV && !osmV.includes('гоща') && !knownOsm) return null;
+        // Avoid snapping highway/unrelated points to a nearby village waypoint (v125)
+        if (/(^|\s|[.,])(р-?\d+|p-?\d+|м-?\d+|m-?\d+|т-?\d+|t-?\d+|е-?\d+|e-?\d+|автошлях|траса)(\s|$|[.,])/i.test(lbl)) return null;
         let nearest = null, bestD = Infinity;
         for (const v of allVillages) {
           const d = haversineKm(pt.lat, pt.lng, v.lat, v.lng);
           if (d < bestD) { bestD = d; nearest = v; }
         }
-        return (nearest && bestD <= 1.8) ? nearest : null;
+        return (nearest && bestD <= 0.9) ? nearest : null;
       };
       const isH = pt => {
         if (!pt) return false;
@@ -1471,8 +1464,7 @@
       if (!pts.length) return [];
 
 
-      // Trust driver's explicit villageWaypoints (v109): allow real detours (e.g. Гоща -> Чудниця -> Витків)
-      // Only guard against absurd cross-region taps (> 3.5x direct distance and > +15 km)
+      // Guard against excessive loop-back detours (v125), while allowing normal rural detours
       const hPt = fInH ? f : t;
       const directAir = haversineKm(hPt.lat, hPt.lng, vPt.lat, vPt.lng);
       let chainAir = 0;
@@ -1480,7 +1472,7 @@
       for (let i = 0; i < chain.length - 1; i++) {
         chainAir += haversineKm(chain[i].lat, chain[i].lng, chain[i + 1].lat, chain[i + 1].lng);
       }
-      if (directAir > 0.5 && chainAir > Math.max(directAir * 3.5, directAir + 15.0)) return [];
+      if (directAir > 0.5 && chainAir > directAir * 1.85 && (chainAir - directAir) > 2.5) return [];
       return fInH ? pts : pts.slice().reverse();
     }
 
@@ -3068,7 +3060,7 @@
 
       if (state.paxTo) {
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
-        document.getElementById('paxRouteStats').textContent = `~${m.roadKm} км • ~${m.etaMin} хв` + (m.pickupFee > 0 ? ` (+${m.pickupFee} ₴ подача)` : '') + (m.fixedApplied ? ` • 📍 ${m.fixedVillageName}` : (m.badRoadApplied ? ` • ${/^[🟡🔴🚧]/.test(m.badRoadReason) ? m.badRoadReason.replace(/^([🟡🔴🚧]\s*)/, '$1погана дорога ') : '🚧 погана дорога'} (+${m.badRoadSurcharge} ₴)` : ''));
+        document.getElementById('paxRouteStats').textContent = (m.pickupFee > 0 ? `Подача +${m.pickupFee} ₴` : '') + (m.fixedApplied ? `${m.pickupFee > 0 ? ' • ' : ''}📍 ${m.fixedVillageName}` : (m.badRoadApplied ? `${m.pickupFee > 0 ? ' • ' : ''}${/^[🟡🔴🚧]/u.test(m.badRoadReason) ? m.badRoadReason.replace(/^([🟡🔴🚧])\s*/u, '$1 погана дорога ') : '🚧 погана дорога'} (+${m.badRoadSurcharge} ₴)` : '')) || `~${m.roadKm} км • ~${m.etaMin} хв`;
         document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.badRoadApplied && !m.fixedApplied ? ` • 🚧 +${m.badRoadSurcharge} ₴` : '') + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
         document.getElementById('paxTotalPrice').textContent = `${m.price} ₴`;
         document.getElementById('paxGoogleMapsLink').href = gmapsDirUrl(state.paxFrom, state.paxTo);
