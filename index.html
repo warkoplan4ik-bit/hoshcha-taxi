@@ -2021,6 +2021,46 @@
         );
       }
       // ==================== LIVE FIREBASE BRIDGE (Водій v90) ====================
+            // Web Push (exact v117 VAPID + PushManager subscription for lock-screen notifications!)
+      const PAX_VAPID_PUBLIC_KEY = 'BMjF75gKN6SL-UzNKJ-5j2BIgDaglbhtxCsTbjIBP_JG5xgjG5Hf9ZjZ0We0TbdyvpgO2dzEcV4s02zfAatH6pE';
+      function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - base64String.length % 4) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+        return outputArray;
+      }
+      async function getOrSubscribePaxPush() {
+        try {
+          if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+          if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return null;
+          const reg = await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise(res => setTimeout(() => res(null), 1800))
+          ]);
+          if (!reg || !reg.pushManager) return null;
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(PAX_VAPID_PUBLIC_KEY)
+            });
+          }
+          return sub ? sub.toJSON() : null;
+        } catch (e) { return null; }
+      }
+      function requestPaxPushQuietly() {
+        try {
+          if (typeof Notification === 'undefined') return;
+          if (Notification.permission === 'default') {
+            Notification.requestPermission().then(() => getOrSubscribePaxPush()).catch(() => {});
+          } else if (Notification.permission === 'granted') {
+            getOrSubscribePaxPush().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
       const LIVE_FB_BASE = 'https://hoshcha-77ec4-default-rtdb.firebaseio.com/hoshcha_taxi';
       const LIVE_ACTIVE_KEY = 'hoshcha_pax_active_order_v1';
       var liveDriverPub = null;
@@ -2135,24 +2175,30 @@
             body: JSON.stringify(orderPayload)
           });
           if (!res.ok) return null;
-          const data = await res.json();
-          if (data && data.name) {
-            liveOrderId = data.name;
+          const out = await res.json();
+          const fbKey = out && out.name ? out.name : null;
+          if (fbKey) {
+            liveOrderId = orderPayload.id;
             liveLastStatus = 'pending';
-            try { localStorage.setItem(LIVE_ACTIVE_KEY, JSON.stringify({ id: liveOrderId, order: orderPayload })); } catch (e) {}
+            try { localStorage.setItem(LIVE_ACTIVE_KEY, JSON.stringify({ id: liveOrderId, fbKey, createdAt: Date.now() })); } catch (e) {}
             // Best-effort Telegram notification via Vercel /api/tg
             try {
-              const tgText = `🚕 Нове замовлення (v137)\nА: ${orderPayload.from}\nБ: ${orderPayload.to}\nЦіна: ${orderPayload.price} ₴ (${orderPayload.payment === 'card' ? 'Картка' : 'Готівка'})\nПасажир: ${orderPayload.paxName || 'Клієнт'} (${orderPayload.paxPhone || '—'})` + (orderPayload.comment ? `\n💬 ${orderPayload.comment}` : '');
+              const fromName = (orderPayload.from && orderPayload.from.name) ? orderPayload.from.name : String(orderPayload.from || '');
+              const toName = (orderPayload.to && orderPayload.to.name) ? orderPayload.to.name : String(orderPayload.to || '');
+              const dist = orderPayload.distanceKm ?? orderPayload.km ?? 0;
+              const pName = orderPayload.passengerName || 'Пасажир';
+              const pPhone = orderPayload.phone || '—';
+              const msg = `🚕 НОВЕ ЗАМОВЛЕННЯ ${orderPayload.id}\n👤 Клієнт: ${pName} (${pPhone})\n🕒 Подача: ${orderPayload.scheduledTime || 'Зараз'}\n📍 Звідки: ${fromName}\n🏁 Куди: ${toName}\n📏 ${dist} км • 💰 ${orderPayload.price} ₴ • ${orderPayload.payment}${orderPayload.comment ? `\n💬 ${orderPayload.comment}` : ''}`;
               fetch('/api/tg', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: tgText })
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: msg })
               }).catch(() => {});
             } catch (e) {}
-            return liveOrderId;
           }
-        } catch (e) {}
-        return null;
+          return fbKey;
+        } catch (e) {
+          return null;
+        }
       }
 
       async function pollLiveOrderStatus() {
@@ -2194,23 +2240,57 @@
             showInAppNotify('Замовлення недоступне', 'Зверніться до водія напряму по телефону', '🚫', 'red', 4000);
             return;
           }
+          const nowMs = Date.now();
+          const nowDt = new Date(nowMs);
+          const hhmm = String(nowDt.getHours()).padStart(2, '0') + ':' + String(nowDt.getMinutes()).padStart(2, '0');
+          const fromLat = ptA ? Number(ptA.lat) : HOSHCHA.lat;
+          const fromLng = ptA ? Number(ptA.lng) : HOSHCHA.lng;
+          const toLat = ptB ? Number(ptB.lat) : HOSHCHA.lat;
+          const toLng = ptB ? Number(ptB.lng) : HOSHCHA.lng;
+          const distKm = Number(((currentRoute && currentRoute.km) || 0).toFixed(1));
+          const durMin = Math.max(2, Math.round((currentRoute && currentRoute.min) || (distKm * 1.8) || 3));
+          const uiPriceMatch = String(($('orderPrice') && $('orderPrice').textContent) || '').match(/\d+/);
+          const finalPrice = uiPriceMatch ? Number(uiPriceMatch[0]) : ((currentRoute && currentRoute.price) || 60);
+          const payLabel = payment === 'card' ? 'Переказ на картку' : 'Готівка';
+          let paxPushSub = null;
+          try {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+              await Notification.requestPermission();
+            }
+            paxPushSub = await getOrSubscribePaxPush();
+          } catch (e) {}
+          const pushApiUrl = (typeof location !== 'undefined' && location.protocol === 'https:') ? (location.origin + '/api/push') : '';
           const payload = {
-            id: 'ord_' + Date.now(),
-            createdAt: Date.now(),
-            from: (ptA && ptA.name) || 'Гоща, центр',
-            to: (ptB && ptB.name) || 'Точка призначення',
-            fromCoords: ptA ? { lat: ptA.lat, lng: ptA.lng } : HOSHCHA,
-            toCoords: ptB ? { lat: ptB.lat, lng: ptB.lng } : HOSHCHA,
-            km: (currentRoute && currentRoute.km) || 0,
-            price: (currentRoute && currentRoute.price) || 60,
-            payment: payment,
+            id: 'ord_' + nowMs,
+            createdAt: hhmm,
+            createdAtMs: nowMs,
+            scheduledTime: 'Зараз',
+            from: { name: (ptA && ptA.name) || 'Гоща, центр', lat: fromLat, lng: fromLng },
+            to: { name: (ptB && ptB.name) || 'Точка призначення', lat: toLat, lng: toLng },
+            distanceKm: distKm,
+            durationMin: durMin,
+            price: finalPrice,
+            payment: payLabel,
             roundTrip: Boolean(roundTrip),
+            extras: roundTrip ? ['roundTrip'] : [],
+            cashBill: 0,
+            pickupKm: 0,
+            pickupFee: 0,
             comment: savedComment || '',
-            paxName: prof.name || 'Пасажир',
-            paxPhone: prof.phone || '',
-            status: 'pending'
+            passengerName: prof.name || 'Пасажир',
+            phone: prof.phone || '',
+            status: 'pending',
+            pushSubscription: paxPushSub || null,
+            pushApiUrl: pushApiUrl
           };
           const fbId = await dispatchLiveOrderToDriver(payload);
+          if (fbId && paxPushSub) {
+            fetch(`${LIVE_FB_BASE}/orderStatuses/${encodeURIComponent(payload.id)}.json`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pushSubscription: paxPushSub, pushApiUrl })
+            }).catch(() => {});
+          }
           if (fbId) {
             showInAppNotify('Передано водію!', 'Замовлення вже з\'явилося у кабінеті Максима', '🚀', 'emerald', 3400);
           }
