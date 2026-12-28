@@ -48,6 +48,320 @@
     }
     button { transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
     button:active:not(:disabled) { transform: scale(0.98); }
+  
+    /* ===== v119 Modern Bolt/Uklon Light Theme & Animated Pin ===== */
+    #boltCenterPin.v119-pin {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -54px;
+      pointer-events: none;
+    }
+    #boltCenterPin.v119-pin .pin-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translateY(0) scale(1);
+      transition: transform 0.12s cubic-bezier(0.22, 1.4, 0.36, 1);
+      will-change: transform;
+    }
+    #boltCenterPin.v119-pin.dragging .pin-body {
+      transform: translateY(-15px) scale(1.06);
+      transition: transform 0.08s cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+    #boltCenterPin.v119-pin #boltCenterBadge {
+      width: 40px !important;
+      height: 40px !important;
+      border-radius: 9999px;
+      background: #0f172a !important;
+      color: #ffffff !important;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.32);
+      transition: background 0.16s ease, box-shadow 0.16s ease;
+    }
+    #boltCenterPin.v119-pin.mode-from #boltCenterBadge {
+      background: #16a34a !important;
+      box-shadow: 0 10px 22px rgba(22, 163, 74, 0.38);
+    }
+    #boltCenterPin.v119-pin .pin-stem {
+      width: 3.5px;
+      height: 14px;
+      background: #0f172a;
+      border-radius: 0 0 9999px 9999px;
+      margin-top: -2px;
+      transition: background 0.16s ease;
+    }
+    #boltCenterPin.v119-pin.mode-from .pin-stem { background: #16a34a; }
+    #boltCenterPin.v119-pin .pin-ground {
+      width: 10px;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.28);
+      margin-top: 1px;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+    #boltCenterPin.v119-pin.dragging .pin-ground { transform: scale(0.6); opacity: 0.4; }
+    #boltCenterPin.v119-pin .pin-exact-dot {
+      position: absolute;
+      bottom: 1px;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: #0f172a;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+    #boltCenterPin.v119-pin.dragging .pin-exact-dot { opacity: 0.95; }
+    #boltCenterPin.v119-pin.mode-from .pin-exact-dot { background: #16a34a; }
+    #boltCenterPin.v119-pin .pin-pulse-ring {
+      position: absolute;
+      bottom: -2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      border: 2.5px solid #16a34a;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.45);
+    }
+    #boltCenterPin.v119-pin.settled .pin-pulse-ring {
+      animation: v119PinPulse 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+    @keyframes v119PinPulse {
+      0% { opacity: 0.9; transform: scale(0.45); }
+      100% { opacity: 0; transform: scale(3.2); }
+    }
+    #paxBottomSheet.is-moving {
+      opacity: 0.68 !important;
+      transition: opacity 0.12s ease !important;
+    }
+    /* Crisp light edge-to-edge bottom sheet on mobile */
+    @media (max-width: 1023px) {
+      #paxSheetContainer {
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        gap: 6px !important;
+      }
+      #paxBottomSheet {
+        border-radius: 26px 26px 0 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 0 !important;
+        box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.16) !important;
+      }
+      #mapPointPickerRow {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      #routeChoiceBar {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+    }
+    /* Modern white top header & clean buttons */
+    #paxBottomSheet .v119-sheet-head {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-bottom: 1px solid #f1f5f9 !important;
+    }
+    #paxBottomSheet .v119-sheet-head .v119-handle {
+      background: #cbd5e1 !important;
+      width: 40px !important;
+      height: 4.5px !important;
+    }
+    #paxBottomSheet #paxTotalPrice {
+      background: none !important;
+      -webkit-text-fill-color: #0f172a !important;
+      color: #0f172a !important;
+      font-size: 1.55rem !important;
+      line-height: 1 !important;
+    }
+    #paxBottomSheet #sheetMiniTitle {
+      color: #0f172a !important;
+      font-weight: 800 !important;
+    }
+    #paxBottomSheet #paxRouteStats {
+      color: #64748b !important;
+      font-weight: 600 !important;
+    }
+    #paxBottomSheet #paxTariffTypeBadge {
+      background: #ecfdf5 !important;
+      color: #047857 !important;
+      border: 1px solid #a7f3d0 !important;
+    }
+    #paxBottomSheet #btnToggleSheet {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      box-shadow: none !important;
+      border: 1px solid #e2e8f0 !important;
+    }
+    #paxBottomSheet #btnSubmitOrder {
+      background: #16a34a !important;
+      color: #ffffff !important;
+      border-radius: 14px !important;
+      font-size: 0.95rem !important;
+      padding-top: 0.72rem !important;
+      padding-bottom: 0.72rem !important;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.28) !important;
+    }
+    #paxBottomSheet #btnSubmitOrder:hover {
+      background: #15803d !important;
+    }
+    #paxBottomSheet #btnHeaderRefreshOrder {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      border: 1px solid #e2e8f0 !important;
+    }
+    #paxBottomSheet #paxDistanceLimitWarn {
+      background: #fef3c7 !important;
+      color: #92400e !important;
+      border-color: #fde68a !important;
+    }
+    /* Hide noisy full-width dark confirm banner slightly lighter */
+    #btnConfirmCenterPin {
+      background: rgba(15, 23, 42, 0.92) !important;
+      border-radius: 9999px !important;
+    }
+
+  
+    /* ===== v121 True Full-Screen Bolt/Uklon Layout ===== */
+    html, body { height: 100dvh; overflow: hidden; margin: 0; padding: 0; }
+    body.v121-fullscreen-app { background: #e2e8f0 !important; }
+    header.v121-header {
+      position: fixed !important;
+      top: max(10px, env(safe-area-inset-top, 10px)) !important;
+      left: 10px !important;
+      right: 10px !important;
+      z-index: 650 !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      pointer-events: none !important;
+      height: auto !important;
+    }
+    header.v121-header > div {
+      max-width: 100% !important;
+      padding: 0 !important;
+      height: auto !important;
+      pointer-events: none !important;
+    }
+    header.v121-header .v121-brand-pill {
+      pointer-events: auto !important;
+      background: rgba(15, 23, 42, 0.94) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      border-radius: 9999px !important;
+      padding: 5px 12px 5px 6px !important;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28) !important;
+    }
+    header.v121-header .v121-actions-pill {
+      pointer-events: auto !important;
+      gap: 6px !important;
+    }
+    header.v121-header .v121-icon-btn {
+      width: 38px !important;
+      height: 38px !important;
+      padding: 0 !important;
+      border-radius: 9999px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.20) !important;
+    }
+    header.v121-header #btnOpenProfile {
+      height: 38px !important;
+      border-radius: 9999px !important;
+      background: rgba(255, 255, 255, 0.96) !important;
+      color: #0f172a !important;
+      border: 1px solid rgba(226, 232, 240, 0.95) !important;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16) !important;
+    }
+    header.v121-header #paxDriverOnlineTag {
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      font-size: 10.5px !important;
+      line-height: 1.1 !important;
+      color: #6ee7b7 !important;
+      gap: 5px !important;
+    }
+    main.v121-main {
+      position: fixed !important;
+      inset: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      height: 100dvh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      overflow: hidden !important;
+    }
+    #tabBooking {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      min-height: 0 !important;
+    }
+    #tabPlaces, #tabHistory {
+      position: fixed !important;
+      top: 64px !important;
+      left: 10px !important;
+      right: 10px !important;
+      bottom: 12px !important;
+      z-index: 620 !important;
+      overflow-y: auto !important;
+      border-radius: 22px !important;
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.25) !important;
+      margin: 0 !important;
+    }
+    /* Move floating map controls cleanly below our floating top bar */
+    #paxMapWrapper .v121-map-controls {
+      top: 58px !important;
+      left: 10px !important;
+      right: 10px !important;
+    }
+    #btnMapFloatingGps {
+      top: 100px !important;
+      right: 10px !important;
+    }
+    #confirmCenterWrap {
+      top: 100px !important;
+      left: 10px !important;
+      right: 60px !important;
+    }
+    /* Hide Leaflet rotate button overlap on top-left; move it cleanly under controls */
+    .leaflet-top.leaflet-left {
+      top: 98px !important;
+      left: 6px !important;
+    }
+    /* Slim floating tab bar tucked inside bottom sheet header */
+    #v121TabRow {
+      background: #f8fafc !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 14px !important;
+      padding: 3px !important;
+      box-shadow: none !important;
+    }
+    #v121TabRow button {
+      padding: 6px 8px !important;
+      font-size: 11.5px !important;
+      border-radius: 10px !important;
+    }
+    #v121TabRow button.bg-slate-950 {
+      background: #0f172a !important;
+      color: #ffffff !important;
+    }
+    /* Make pin sit dead-center in upper visible map zone above sheet */
+    #boltCenterPin.v119-pin {
+      margin-top: -120px !important;
+    }
+
   </style>
   <style>
     /* Unified modern card polish */
@@ -55,39 +369,32 @@
     button:active { transform: scale(0.985); }
   </style>
 </head>
-<body class="bg-gradient-to-b from-slate-100 via-slate-50 to-emerald-50/40 text-slate-900 min-h-[100dvh] flex flex-col">
+<body class="v121-fullscreen-app text-slate-900 min-h-[100dvh] flex flex-col">
   <div id="netStatusBanner" class="hidden fixed bottom-3 left-3 right-3 z-[9998] max-w-md mx-auto rounded-2xl bg-red-600/95 text-white border border-red-300 shadow-2xl px-3.5 py-2 text-center text-xs font-extrabold tracking-wide">
     📡 Немає зв'язку з сервером — повтор...
   </div>
 
 
-  <!-- Clean Passenger-Only Header (No Driver Access) -->
-  <header class="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-white sticky top-0 z-[600] border-b border-amber-400/25 shadow-lg shadow-slate-950/20">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-400 to-amber-300 flex items-center justify-center text-slate-950 font-black text-base ring-2 ring-amber-300/40 shadow-md shadow-emerald-500/30 shrink-0">Г</div>
-        <div class="truncate">
-          <div class="font-bold text-sm sm:text-base leading-tight tracking-tight whitespace-nowrap">Гоща Таксі</div>
-          <div class="text-[11px] text-slate-400 truncate">смт Гоща та села • v3.0</div>
+  <!-- v121 Floating Bolt/Uklon Pill Header -->
+  <header class="v121-header text-white">
+    <div class="flex items-center justify-between gap-2">
+      <div class="v121-brand-pill flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-slate-950 font-black text-sm shrink-0">Г</div>
+        <div class="truncate leading-tight">
+          <div class="font-extrabold text-[12.5px] text-white whitespace-nowrap">Гоща Таксі</div>
+          <span id="paxDriverOnlineTag" class="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Водій на лінії
+          </span>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnQuickCallDriver" type="button" title="Телефон водія (швидкий дзвінок)" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm flex items-center gap-1">
-          <span>📞</span>
-          <span class="hidden sm:inline">Дзвінок</span>
-        </button>
-        <button id="btnShareApp" type="button" title="Поділитися додатком" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1">
-          <span>📤</span>
-          <span class="hidden sm:inline">Поділитися</span>
-        </button>
-        <button id="btnOpenProfile" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1">
+      <div class="v121-actions-pill flex items-center shrink-0">
+        <button id="btnQuickCallDriver" type="button" title="Телефон водія" class="v121-icon-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black">📞</button>
+        <button id="btnShareApp" type="button" title="Поділитися додатком" class="v121-icon-btn bg-white/95 hover:bg-white text-slate-800 border border-slate-200 text-sm">📤</button>
+        <button id="btnOpenProfile" type="button" class="px-2.5 text-xs font-extrabold flex items-center gap-1">
           <span>👤</span>
-          <span id="hdrProfileName" class="max-w-[64px] sm:max-w-[90px] truncate">Профіль</span>
+          <span id="hdrProfileName" class="max-w-[70px] truncate">Профіль</span>
         </button>
-        <span id="paxDriverOnlineTag" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          Водій на лінії
-        </span>
       </div>
     </div>
   </header>
@@ -99,19 +406,8 @@
   </div>
 
   <!-- Main Passenger Booking -->
-  <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto px-2 sm:px-6 pt-2 pb-1.5 sm:py-3 gap-2 sm:gap-3">
-    <!-- Top Tabs: Замовлення / Села та об'єкти / Історія -->
-    <div class="flex items-center gap-1 bg-white/[0.97] p-1 rounded-2xl border border-slate-200/90 shadow-md w-full sm:w-fit">
-      <button id="tabBtnBooking" type="button" class="flex-1 sm:flex-initial px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-bold bg-slate-950 text-white transition whitespace-nowrap">
-        🚕 Замовлення
-      </button>
-      <button id="tabBtnPlaces" type="button" class="flex-1 sm:flex-initial px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
-        🏘️ Місця
-      </button>
-      <button id="tabBtnHistory" type="button" class="flex-1 sm:flex-initial px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">
-        🕘 Історія
-      </button>
-    </div>
+  <main class="v121-main flex-1 flex flex-col">
+
 
     <!-- Dedicated Villages & Landmarks Tab -->
     <section id="tabPlaces" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
@@ -175,9 +471,14 @@
 
         <!-- Bolt-style Center Pin -->
         <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-[400]">
-          <div id="boltCenterPin" class="-mt-14 flex flex-col items-center">
-            <div id="boltCenterBadge" class="w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-extrabold text-sm border-2 border-white shadow-lg flex items-center justify-center">Б</div>
-            <div class="w-1 h-3 bg-slate-900 rounded-b-full shadow"></div>
+          <div id="boltCenterPin" class="v119-pin">
+            <div class="pin-body">
+              <div id="boltCenterBadge" class="font-black text-sm flex items-center justify-center">Б</div>
+              <div class="pin-stem"></div>
+            </div>
+            <div class="pin-ground"></div>
+            <div class="pin-exact-dot"></div>
+            <div class="pin-pulse-ring"></div>
           </div>
         </div>
 
@@ -210,8 +511,13 @@
         <!-- Collapsible Bottom Sheet Overlaid on the Map -->
         <div id="paxBottomSheet" class="relative w-full min-h-0 bg-white/[0.97] rounded-3xl shadow-[0_-12px_40px_rgba(2,6,23,0.22)] border border-slate-200/90 ring-1 ring-white/60 flex flex-col overflow-hidden transition-all duration-200 pointer-events-auto" style="max-height: 100%;">
         <!-- Luxury Dark Obsidian-Emerald Sticky Header (Price + Stats + Order CTA) -->
-        <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white px-3.5 pt-2 pb-2.5 border-b border-amber-400/25 shrink-0 space-y-2">
-          <div class="w-10 h-1 rounded-full bg-white/30 mx-auto"></div>
+        <div class="v119-sheet-head px-4 pt-2 pb-3 shrink-0 space-y-2.5">
+          <div class="v119-handle rounded-full mx-auto"></div>
+          <div id="v121TabRow" class="grid grid-cols-3 gap-1">
+            <button id="tabBtnBooking" type="button" class="font-bold bg-slate-950 text-white transition whitespace-nowrap">🚕 Поїздка</button>
+            <button id="tabBtnPlaces" type="button" class="font-bold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">🏘️ Місця</button>
+            <button id="tabBtnHistory" type="button" class="font-bold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">🕘 Історія</button>
+          </div>
           <div class="flex items-center justify-between gap-2">
             <div id="sheetCompactSummary" class="min-w-0 flex-1 cursor-pointer select-none">
               <div class="flex items-center gap-2">
@@ -2090,18 +2396,49 @@
 
     async function reverseGeocodeName(lat, lng) {
       const nearest = findNearestPlace(lat, lng);
-      if (nearest.distKm <= 0.18) return { name: nearest.place.name, address: nearest.place.address };
+      if (nearest.distKm <= 0.12) return { name: nearest.place.name, address: nearest.place.address };
+      // v118: Google Geocoder priority when googleMapsKey is configured
+      try {
+        if (state && state.driverConfig && state.driverConfig.googleMapsKey && typeof ensurePaxGoogleMapsSdk === 'function') {
+          const ok = await ensurePaxGoogleMapsSdk(state.driverConfig.googleMapsKey);
+          if (ok && window.google && google.maps && google.maps.Geocoder) {
+            const gRes = await new Promise(resolve => {
+              new google.maps.Geocoder().geocode({ location: { lat, lng }, language: 'uk' }, (results, status) => {
+                if (status === 'OK' && results && results.length) resolve(results[0]);
+                else resolve(null);
+              });
+            });
+            if (gRes && gRes.formatted_address) {
+              const cleanAddr = gRes.formatted_address.replace(/,\s*Україна$/i, '').replace(/,\s*\d{5}$/, '').trim();
+              const ac = gRes.address_components || [];
+              const locObj = ac.find(c => c.types && (c.types.includes('locality') || c.types.includes('sublocality')));
+              const poiObj = ac.find(c => c.types && (c.types.includes('point_of_interest') || c.types.includes('establishment')));
+              const routeObj = ac.find(c => c.types && c.types.includes('route'));
+              const numObj = ac.find(c => c.types && c.types.includes('street_number'));
+              const shortStreet = routeObj ? `${routeObj.short_name}${numObj ? ' ' + numObj.short_name : ''}` : '';
+              const label = poiObj ? (shortStreet ? `${poiObj.short_name} (${shortStreet})` : poiObj.short_name) : (shortStreet || cleanAddr.split(',').slice(0, 2).join(', '));
+              return { name: label, address: 'Рівненська область', settlement: locObj ? locObj.long_name : '' };
+            }
+          }
+        }
+      } catch (e) {}
       try {
         const rctrl = new AbortController();
-        const rtm = setTimeout(() => rctrl.abort(), 1800);
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=uk&zoom=18`, { signal: rctrl.signal });
+        const rtm = setTimeout(() => rctrl.abort(), 2000);
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=uk&zoom=18&addressdetails=1&namedetails=1`, { signal: rctrl.signal });
         clearTimeout(rtm);
         const data = await res.json();
         const a = data && data.address ? data.address : null;
         if (a) {
           const street = a.road || a.pedestrian || a.residential || a.path || '';
-          const house = a.house_number ? `, ${a.house_number}` : '';
+          const house = a.house_number ? ` ${a.house_number}` : '';
           const settlement = a.village || a.town || a.hamlet || a.city || a.suburb || '';
+          const poiRaw = (data.namedetails && (data.namedetails['name:uk'] || data.namedetails.name)) || data.name || a.shop || a.amenity || a.office || a.tourism || a.healthcare || a.leisure || a.craft || '';
+          const isPoi = Boolean(poiRaw) && poiRaw !== street && poiRaw !== settlement && data.category !== 'highway' && data.category !== 'boundary' && data.category !== 'place';
+          if (isPoi) {
+            const name = street ? `${poiRaw} (${street}${house})` : poiRaw;
+            return { name, address: [settlement, a.county || 'Рівненська область'].filter(Boolean).join(', '), settlement };
+          }
           const parts = [];
           if (street) parts.push(street + house);
           if (settlement) parts.push(settlement);
@@ -2115,6 +2452,7 @@
     }
 
     async function pickMapPoint(lat, lng) {
+      if (window.paxHaptic) window.paxHaptic(12);
       const target = state.paxPinTarget;
       const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 1.75;
       const tempId = 'map_' + Date.now();
@@ -2635,8 +2973,9 @@
             const st = [a.road, a.house_number].filter(Boolean).join(', ');
             const loc = a.village || a.town || a.city || a.hamlet || '';
             const parts = (d.display_name || '').split(',').map(x => x.trim());
-            const poiClean = poi && !st.includes(poi) && poi !== loc ? poi : '';
-            const name = [poiClean, st, loc].filter(Boolean).join(', ') || parts.slice(0, 2).join(', ') || q;
+            const poiRaw = poi || a.shop || a.amenity || a.office || a.tourism || a.healthcare || a.leisure || a.craft || '';
+            const poiClean = poiRaw && !st.includes(poiRaw) && poiRaw !== loc && d.category !== 'highway' && d.category !== 'boundary' ? poiRaw : '';
+            const name = poiClean ? (st ? `${poiClean} (${st})` : poiClean) : ([st, loc].filter(Boolean).join(', ') || parts.slice(0, 2).join(', ') || q);
             return {
               id: 'geo_' + Date.now() + '_' + i,
               name,
@@ -2723,7 +3062,7 @@
       });
     };
     function initMap() {
-      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
+      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
       setTimeout(() => paxMap && paxMap.invalidateSize(true), 120);
       if (window.ResizeObserver) {
         const tbEl = document.getElementById('tabBooking');
@@ -2733,8 +3072,41 @@
         new ResizeObserver(() => paxMap && paxMap.invalidateSize(false)).observe(document.getElementById('paxMapWrapper'));
       }
       let paxTileFallback = 0;
-      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: true }).addTo(paxMap);
-      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, crossOrigin: true });
+      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: true, keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: false }).addTo(paxMap);
+      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, crossOrigin: true, keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: false });
+      // v118: gentle haptic ticks when rotating the map
+      window.paxHaptic = (ms = 10) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+      let _lastRotStep = 0;
+      // v119: Bolt/Uklon animated center pin + instant haptic settle + sheet dim
+      const _v119Pin = document.getElementById('boltCenterPin');
+      const _v119Sheet = document.getElementById('paxBottomSheet');
+      const _syncV119PinMode = () => {
+        if (!_v119Pin) return;
+        _v119Pin.classList.toggle('mode-from', state.paxPinTarget === 'from');
+      };
+      setInterval(_syncV119PinMode, 350);
+      paxMap.on('movestart', () => {
+        if (_v119Pin) { _v119Pin.classList.remove('settled'); _v119Pin.classList.add('dragging'); }
+        if (_v119Sheet) _v119Sheet.classList.add('is-moving');
+        if (window.paxHaptic) window.paxHaptic(8);
+      });
+      paxMap.on('moveend', () => {
+        if (_v119Pin) {
+          _v119Pin.classList.remove('dragging');
+          void _v119Pin.offsetWidth;
+          _v119Pin.classList.add('settled');
+        }
+        if (_v119Sheet) _v119Sheet.classList.remove('is-moving');
+        if (window.paxHaptic) window.paxHaptic(14);
+      });
+      paxMap.on('rotate', () => {
+        try {
+          if (typeof paxMap.getBearing !== 'function') return;
+          const b = Math.round(((paxMap.getBearing() % 360) + 360) % 360);
+          const step = Math.round(b / 15);
+          if (step !== _lastRotStep) { _lastRotStep = step; window.paxHaptic(b < 4 || b > 356 ? 14 : 5); }
+        } catch (e) {}
+      });
       paxTile.on('tileerror', () => {
         if (!isSat && paxTileFallback === 0) {
           paxTileFallback = 1;
