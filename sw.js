@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hoshcha-taxi-v117';
+const CACHE_NAME = 'hoshcha-taxi-v123';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
@@ -24,6 +24,7 @@ self.addEventListener('push', (e) => {
       vibrate: [400, 150, 400, 150, 600],
       tag: 'hoshcha-taxi-order',
       renotify: true,
+      requireInteraction: true,
       data: { url: data.url || '/' }
     })
   );
