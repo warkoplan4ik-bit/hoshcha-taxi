@@ -277,8 +277,8 @@
     </div>
 
     <!-- Live Driver Status Pill visible on starting PICKER screen -->
-    <div id="pickerDriverStatusPill" class="absolute top-16 left-3.5 z-[440] pointer-events-none flex items-center gap-1.5 bg-slate-900/92 backdrop-blur text-white rounded-full px-3 py-1 shadow-md border border-white/10 text-[11px] font-extrabold">
-      <span id="pickerStatusDot" class="w-2 h-2 rounded-full bg-slate-400 inline-block"></span>
+    <div id="pickerDriverStatusPill" style="background:rgba(15,23,42,0.94);color:#ffffff;" class="absolute top-16 left-3.5 z-[440] pointer-events-none flex items-center gap-2 bg-slate-900 text-white rounded-full px-3.5 py-1.5 shadow-lg border border-white/15 text-[11.5px] font-extrabold tracking-tight">
+      <span id="pickerStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block shrink-0"></span>
       <span id="pickerStatusText">Перевіряємо водія...</span>
     </div>
 
@@ -989,7 +989,7 @@
       }
 
       function clearOverlays() {
-        if (typeof liveBadRoadLayer !== 'undefined' && liveBadRoadLayer) { try { liveBadRoadLayer.clearLayers(); } catch (e) {} }
+        try { if (liveBadRoadLayer) liveBadRoadLayer.clearLayers(); } catch (e) {}
         if (markerA) { map.removeLayer(markerA); markerA = null; }
         if (markerB) { map.removeLayer(markerB); markerB = null; }
         if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
@@ -2023,9 +2023,9 @@
       // ==================== LIVE FIREBASE BRIDGE (Водій v90) ====================
       const LIVE_FB_BASE = 'https://hoshcha-77ec4-default-rtdb.firebaseio.com/hoshcha_taxi';
       const LIVE_ACTIVE_KEY = 'hoshcha_pax_active_order_v1';
-      let liveDriverPub = null;
-      let liveCarMarker = null;
-      let liveBadRoadLayer = null;
+      var liveDriverPub = null;
+      var liveCarMarker = null;
+      var liveBadRoadLayer = null;
       let liveOrderId = null;
       let liveLastStatus = null;
 
