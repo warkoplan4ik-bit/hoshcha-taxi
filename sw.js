@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hoshcha-taxi-v141';
+const CACHE_NAME = 'hoshcha-taxi-v143';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
 });

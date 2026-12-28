@@ -299,6 +299,16 @@
       </svg>
     </button>
 
+    <!-- Always-visible Floating GPS Locate Button (shown on picker/order/tracking; home already has top-right gpsBtn) -->
+    <button id="mapGpsFloatBtn" type="button" aria-label="Визначити моє місце" title="Моє місце"
+      class="float-btn !w-10 !h-10 absolute right-3.5 top-[114px] z-[440] text-slate-800">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="7"></circle>
+        <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"></circle>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+      </svg>
+    </button>
+
     <!-- Toast -->
     <div id="toast" class="toast-pop"></div>
     <div id="inAppNotify" class="inapp-notify tone-emerald" role="status" aria-live="polite">
@@ -501,14 +511,14 @@
         <!-- Driver card -->
         <div class="collapsed-hide bg-slate-900 text-white rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-[10.5px] text-slate-400 font-semibold">Водій Максим</div>
-            <div class="text-[13px] font-bold truncate">Nissan Qashqai • Сірий</div>
+            <div id="trackerDriverName" class="text-[10.5px] text-slate-400 font-semibold">Водій Максим</div>
+            <div id="trackerCarModel" class="text-[13px] font-bold truncate">Nissan Qashqai • Сірий</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <a id="liveDriverCallBtn" href="tel:+380670000000" title="Подзвонити водію" class="w-8 h-8 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[15px] flex items-center justify-center no-underline transition">📞</a>
             <div class="inline-flex items-stretch rounded-md overflow-hidden border border-slate-300 shrink-0">
               <span class="bg-blue-700 text-white text-[9px] font-extrabold px-1 flex items-center">UA</span>
-              <span class="bg-white text-slate-950 font-mono text-[11.5px] font-extrabold px-2 py-0.5 tracking-wider">BK 4821 AX</span>
+              <span id="trackerCarPlate" class="bg-white text-slate-950 font-mono text-[11.5px] font-extrabold px-2 py-0.5 tracking-wider">BK 4821 AX</span>
             </div>
           </div>
         </div>
@@ -1002,18 +1012,48 @@
       $('layerBtn').addEventListener('click', switchLayer);
       $('pickerLayerBtn').addEventListener('click', switchLayer);
 
-      $('gpsBtn').addEventListener('click', () => {
+      function locateUserOnMap() {
         if (navigator.geolocation) {
           showToast('Визначаю місце...');
           navigator.geolocation.getCurrentPosition(
-            p => map.flyTo([p.coords.latitude, p.coords.longitude], 17, { duration: 0.45 }),
-            () => { map.flyTo([HOSHCHA.lat, HOSHCHA.lng], 16, { duration: 0.45 }); showToast('Центр Гощі (GPS недоступний)'); },
-            { timeout: 3000 }
+            p => {
+              const gLat = p.coords.latitude, gLng = p.coords.longitude;
+              try {
+                if (window.__paxGpsDot) window.__paxGpsDot.setLatLng([gLat, gLng]);
+                else {
+                  const gpsIcon = L.divIcon({
+                    className: '',
+                    html: '<div style="width:18px;height:18px;border-radius:9999px;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,0.28),0 2px 6px rgba(0,0,0,0.28);"></div>',
+                    iconSize: [18, 18],
+                    iconAnchor: [9, 9]
+                  });
+                  window.__paxGpsDot = L.marker([gLat, gLng], { icon: gpsIcon, interactive: false, zIndexOffset: 700 }).addTo(map);
+                }
+              } catch (e) {}
+              if (screen === 'picker') {
+                suppressNextMoveSync = true;
+                const dest = (typeof centerForPin === 'function') ? centerForPin(gLat, gLng, 16.5) : [gLat, gLng];
+                map.flyTo(dest, 16.5, { duration: 0.45 });
+                if (typeof syncPinAddress === 'function') syncPinAddress(gLat, gLng, false);
+              } else {
+                map.flyTo([gLat, gLng], 16.5, { duration: 0.45 });
+              }
+            },
+            () => {
+              const dest = (screen === 'picker' && typeof centerForPin === 'function')
+                ? centerForPin(HOSHCHA.lat, HOSHCHA.lng, 16)
+                : [HOSHCHA.lat, HOSHCHA.lng];
+              map.flyTo(dest, 16, { duration: 0.45 });
+              showToast('Центр Гощі (GPS недоступний)');
+            },
+            { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
           );
         } else {
           map.flyTo([HOSHCHA.lat, HOSHCHA.lng], 16, { duration: 0.45 });
         }
-      });
+      }
+      $('gpsBtn').addEventListener('click', locateUserOnMap);
+      if ($('mapGpsFloatBtn')) $('mapGpsFloatBtn').addEventListener('click', locateUserOnMap);
 
       let isCollapsed = false;
       function setSheetCollapsed(val) {
@@ -1050,6 +1090,7 @@
         if (next === 'picker') {
           $('topHomeHeader').classList.add('hidden');
           $('topPickerHeader').classList.remove('hidden');
+          if ($('mapGpsFloatBtn')) $('mapGpsFloatBtn').classList.remove('hidden');
           if ($('pickerDriverStatusPill')) $('pickerDriverStatusPill').classList.remove('hidden');
           pinWrap.classList.add('visible');
           $('viewPicker').classList.remove('hidden');
@@ -1057,6 +1098,7 @@
         } else {
           $('topHomeHeader').classList.remove('hidden');
           $('topPickerHeader').classList.add('hidden');
+          if ($('mapGpsFloatBtn')) $('mapGpsFloatBtn').classList.toggle('hidden', screen === 'home');
           if ($('pickerDriverStatusPill')) $('pickerDriverStatusPill').classList.add('hidden');
           pinWrap.classList.remove('visible', 'dragging');
           if (next === 'home') $('viewHome').classList.remove('hidden');
@@ -1541,6 +1583,7 @@
         renderOrderMeta();
 
         routeLine = L.polyline(coords, { color: '#18a558', weight: 5, opacity: 0.9, dashArray: '8 7' }).addTo(map);
+        if (typeof liveBadRoadLayer !== 'undefined' && liveBadRoadLayer) liveBadRoadLayer.eachLayer(l => { if (l.bringToFront) l.bringToFront(); });
         map.fitBounds(L.latLngBounds(coords), { paddingTopLeft: [44, 72], paddingBottomRight: [44, 290], maxZoom: 16 });
 
         // Upgrade to real OSRM driving road line
@@ -1557,6 +1600,7 @@
               currentRoute.min = Math.max(2, Math.round(rt.duration / 60));
               if (routeLine) map.removeLayer(routeLine);
               routeLine = L.polyline(rCoords, { color: '#18a558', weight: 5.5, opacity: 0.95 }).addTo(map);
+              if (typeof liveBadRoadLayer !== 'undefined' && liveBadRoadLayer) liveBadRoadLayer.eachLayer(l => { if (l.bringToFront) l.bringToFront(); });
               map.fitBounds(routeLine.getBounds(), { paddingTopLeft: [44, 72], paddingBottomRight: [44, 290], maxZoom: 16 });
               renderOrderMeta();
             }
@@ -2035,15 +2079,12 @@
         driverPublic.bankUrl = (pub.bankUrl || '').trim();
         if (typeof syncCardPayInfoBox === 'function') syncCardPayInfoBox();
 
-        // Sync driver car name & plate on tracker card
-        if ($('viewTracker')) {
-          const nameNode = $('viewTracker').querySelector('.text-slate-400.font-semibold');
-          if (nameNode && pub.driverName) nameNode.textContent = `Водій ${pub.driverName}`;
-          const carNode = $('viewTracker').querySelector('.text-\[13px\].font-bold.truncate');
-          if (carNode && pub.carModel) carNode.textContent = pub.carModel;
-          const plateNode = $('viewTracker').querySelector('.font-mono.text-\[11\.5px\].font-extrabold');
-          if (plateNode && pub.carPlate) plateNode.textContent = pub.carPlate;
-        }
+        // Sync driver car name & plate on tracker card (safe explicit IDs — no fragile Tailwind querySelector)
+        try {
+          if ($('trackerDriverName') && pub.driverName) $('trackerDriverName').textContent = `Водій ${pub.driverName}`;
+          if ($('trackerCarModel') && pub.carModel) $('trackerCarModel').textContent = pub.carModel;
+          if ($('trackerCarPlate') && pub.carPlate) $('trackerCarPlate').textContent = pub.carPlate;
+        } catch (e) {}
 
         // Sync fixedVillageFares from driver dashboard into PLACES (updates Prices modal automatically!)
         if (pub.fixedVillageFares && typeof pub.fixedVillageFares === 'object') {
@@ -2070,47 +2111,44 @@
           }
         }
 
-        // Render live red/yellow badRoadPolygons from driver ABOVE the green routeLine
-        if (!map.getPane('badRoadPane')) {
-          const brPane = map.createPane('badRoadPane');
-          brPane.style.zIndex = '450';
-          brPane.style.pointerEvents = 'none';
-        }
-        if (!liveBadRoadLayer) liveBadRoadLayer = L.layerGroup().addTo(map);
-        liveBadRoadLayer.clearLayers();
-        if (pub.badRoadEnabled !== false) {
-          const bz = Array.isArray(pub.badRoadPolygons) ? pub.badRoadPolygons : [];
-          bz.forEach(seg => {
-            const pts = Array.isArray(seg.points) ? seg.points : (Array.isArray(seg.pts) ? seg.pts : []);
-            if (pts.length < 2) return;
-            const q = String(seg.quality || seg.level || 'red').toLowerCase();
-            if (q === 'green') return;
-            const latlngs = pts
-              .map(p => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.lat), Number(p.lng)])
-              .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-            if (latlngs.length < 2) return;
-            // Subtle white halo so bad-road segments pop clearly on top of green route & satellite tiles
-            L.polyline(latlngs, {
-              pane: 'badRoadPane',
-              color: '#ffffff',
-              weight: 9,
-              opacity: 0.85,
-              lineCap: 'round',
-              lineJoin: 'round',
-              interactive: false
-            }).addTo(liveBadRoadLayer);
-            L.polyline(latlngs, {
-              pane: 'badRoadPane',
-              color: q === 'yellow' ? '#f59e0b' : '#ef4444',
-              weight: 5.5,
-              opacity: 0.95,
-              dashArray: q === 'yellow' ? '10 6' : null,
-              lineCap: 'round',
-              lineJoin: 'round',
-              interactive: false
-            }).addTo(liveBadRoadLayer);
-          });
-        }
+        // Render live red/yellow badRoadPolygons on default overlayPane (100% leaflet-rotate safe) ABOVE routeLine
+        try {
+          if (!liveBadRoadLayer) liveBadRoadLayer = L.layerGroup().addTo(map);
+          liveBadRoadLayer.clearLayers();
+          if (pub.badRoadEnabled !== false) {
+            const bz = Array.isArray(pub.badRoadPolygons) ? pub.badRoadPolygons : [];
+            bz.forEach(seg => {
+              if (!seg) return;
+              const pts = Array.isArray(seg.points) ? seg.points : (Array.isArray(seg.pts) ? seg.pts : []);
+              if (pts.length < 2) return;
+              const q = String(seg.quality || seg.level || 'red').toLowerCase();
+              if (q === 'green') return;
+              const latlngs = pts
+                .map(p => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.lat), Number(p.lng)])
+                .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+              if (latlngs.length < 2) return;
+              const halo = L.polyline(latlngs, {
+                color: '#ffffff',
+                weight: 9,
+                opacity: 0.88,
+                lineCap: 'round',
+                lineJoin: 'round',
+                interactive: false
+              }).addTo(liveBadRoadLayer);
+              const core = L.polyline(latlngs, {
+                color: q === 'yellow' ? '#f59e0b' : '#ef4444',
+                weight: 5.5,
+                opacity: 0.96,
+                dashArray: q === 'yellow' ? '10 6' : null,
+                lineCap: 'round',
+                lineJoin: 'round',
+                interactive: false
+              }).addTo(liveBadRoadLayer);
+              if (halo.bringToFront) halo.bringToFront();
+              if (core.bringToFront) core.bringToFront();
+            });
+          }
+        } catch (e) {}
       }
 
       async function pollLiveDriverPublic() {
@@ -2641,6 +2679,76 @@
         $('copyCardBtn').addEventListener('click', () => {
           showInAppNotify('Картку скопійовано', 'Можна вставити номер у додатку вашого банку', '💳', 'blue', 2800);
         });
+      }
+    })();
+  </script>
+
+  <div id="pwaInstallBanner" class="hidden fixed bottom-3 left-3 right-3 z-[9990] max-w-md mx-auto bg-slate-900/95 text-white border border-slate-700 rounded-2xl shadow-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+    <div class="text-xs leading-snug min-w-0">
+      <div class="font-extrabold text-emerald-300">📲 Додайте на головний екран</div>
+      <div id="pwaInstallHint" class="text-slate-200 text-[11px] mt-0.5">Швидкий запуск таксі в 1 натиск</div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnPwaInstallDo" type="button" class="hidden px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer">Встановити</button>
+      <button id="btnPwaInstallClose" type="button" aria-label="Закрити" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">✕</button>
+    </div>
+  </div>
+  <script>
+    (function initPwaInstallHint() {
+      const KEY = 'hoshcha_pwa_dismissed_v4';
+      try {
+        if (localStorage.getItem(KEY) === '1') return;
+        const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        if (isStandalone) return;
+      } catch (e) { return; }
+      const banner = document.getElementById('pwaInstallBanner');
+      const hint = document.getElementById('pwaInstallHint');
+      const btnDo = document.getElementById('btnPwaInstallDo');
+      const btnClose = document.getElementById('btnPwaInstallClose');
+      if (!banner || !btnClose) return;
+      let deferredPrompt = null;
+      const dismiss = () => {
+        banner.classList.add('hidden');
+        try { localStorage.setItem(KEY, '1'); } catch (e) {}
+      };
+      btnClose.addEventListener('click', dismiss);
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (hint) hint.textContent = 'Встановіть як додаток — без пошуку в браузері';
+        if (btnDo) btnDo.classList.remove('hidden');
+        banner.classList.remove('hidden');
+      });
+      if (btnDo) {
+        btnDo.addEventListener('click', async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          try { await deferredPrompt.userChoice; } catch (e) {}
+          deferredPrompt = null;
+          dismiss();
+        });
+      }
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        banner.classList.add('hidden');
+      });
+      const ua = navigator.userAgent || '';
+      const isIos = /iphone|ipad|ipod/i.test(ua);
+      const isIosInApp = isIos && (/FBAN|FBAV|Instagram|Telegram|Viber|GSA\/|GoogleApp|Line|Snapchat|Twitter|MicroMessenger|WhatsApp|YaBrowser|DuckDuckGo/i.test(ua) || (!/Safari/i.test(ua) && /AppleWebKit/i.test(ua)));
+      const isIosOtherBrowser = isIos && /crios|fxios|edgios|opios/i.test(ua);
+      if (isIos) {
+        setTimeout(() => {
+          if (hint) {
+            if (isIosInApp) {
+              hint.innerHTML = '<b>1.</b> Натисніть <b>компас 🧭</b> знизу (або <b>«Відкрити в Safari»</b>)<br><b>2.</b> У Safari: <b>«Поділитися» ↑</b> → <b>«На початковий екран»</b>';
+            } else if (isIosOtherBrowser) {
+              hint.innerHTML = '<b>1.</b> Скопіюйте посилання і відкрийте в <b>Safari</b><br><b>2.</b> У Safari: <b>«Поділитися» ↑</b> → <b>«На початковий екран»</b>';
+            } else {
+              hint.innerHTML = 'Якщо справа знизу є <b>компас 🧭</b> — спершу натисніть його (Safari)<br>У Safari: <b>«Поділитися» ↑</b> → <b>«На початковий екран»</b>';
+            }
+          }
+          banner.classList.remove('hidden');
+        }, 2000);
       }
     })();
   </script>
