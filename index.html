@@ -989,6 +989,7 @@
       }
 
       function clearOverlays() {
+        if (typeof liveBadRoadLayer !== 'undefined' && liveBadRoadLayer) { try { liveBadRoadLayer.clearLayers(); } catch (e) {} }
         if (markerA) { map.removeLayer(markerA); markerA = null; }
         if (markerB) { map.removeLayer(markerB); markerB = null; }
         if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
@@ -1583,7 +1584,7 @@
         renderOrderMeta();
 
         routeLine = L.polyline(coords, { color: '#18a558', weight: 5, opacity: 0.9, dashArray: '8 7' }).addTo(map);
-        if (typeof liveBadRoadLayer !== 'undefined' && liveBadRoadLayer) liveBadRoadLayer.eachLayer(l => { if (l.bringToFront) l.bringToFront(); });
+        if (typeof renderBadRoadsOnActiveRoute === 'function') renderBadRoadsOnActiveRoute();
         map.fitBounds(L.latLngBounds(coords), { paddingTopLeft: [44, 72], paddingBottomRight: [44, 290], maxZoom: 16 });
 
         // Upgrade to real OSRM driving road line
@@ -1600,7 +1601,7 @@
               currentRoute.min = Math.max(2, Math.round(rt.duration / 60));
               if (routeLine) map.removeLayer(routeLine);
               routeLine = L.polyline(rCoords, { color: '#18a558', weight: 5.5, opacity: 0.95 }).addTo(map);
-              if (typeof liveBadRoadLayer !== 'undefined' && liveBadRoadLayer) liveBadRoadLayer.eachLayer(l => { if (l.bringToFront) l.bringToFront(); });
+              if (typeof renderBadRoadsOnActiveRoute === 'function') renderBadRoadsOnActiveRoute();
               map.fitBounds(routeLine.getBounds(), { paddingTopLeft: [44, 72], paddingBottomRight: [44, 290], maxZoom: 16 });
               renderOrderMeta();
             }
@@ -2111,43 +2112,9 @@
           }
         }
 
-        // Render live red/yellow badRoadPolygons on default overlayPane (100% leaflet-rotate safe) ABOVE routeLine
+        // Render bad-road highlights ONLY along the active route (clean map on picker/home!)
         try {
-          if (!liveBadRoadLayer) liveBadRoadLayer = L.layerGroup().addTo(map);
-          liveBadRoadLayer.clearLayers();
-          if (pub.badRoadEnabled !== false) {
-            const bz = Array.isArray(pub.badRoadPolygons) ? pub.badRoadPolygons : [];
-            bz.forEach(seg => {
-              if (!seg) return;
-              const pts = Array.isArray(seg.points) ? seg.points : (Array.isArray(seg.pts) ? seg.pts : []);
-              if (pts.length < 2) return;
-              const q = String(seg.quality || seg.level || 'red').toLowerCase();
-              if (q === 'green') return;
-              const latlngs = pts
-                .map(p => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.lat), Number(p.lng)])
-                .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-              if (latlngs.length < 2) return;
-              const halo = L.polyline(latlngs, {
-                color: '#ffffff',
-                weight: 9,
-                opacity: 0.88,
-                lineCap: 'round',
-                lineJoin: 'round',
-                interactive: false
-              }).addTo(liveBadRoadLayer);
-              const core = L.polyline(latlngs, {
-                color: q === 'yellow' ? '#f59e0b' : '#ef4444',
-                weight: 5.5,
-                opacity: 0.96,
-                dashArray: q === 'yellow' ? '10 6' : null,
-                lineCap: 'round',
-                lineJoin: 'round',
-                interactive: false
-              }).addTo(liveBadRoadLayer);
-              if (halo.bringToFront) halo.bringToFront();
-              if (core.bringToFront) core.bringToFront();
-            });
-          }
+          if (typeof renderBadRoadsOnActiveRoute === 'function') renderBadRoadsOnActiveRoute();
         } catch (e) {}
       }
 
@@ -2317,7 +2284,88 @@
         return Array.isArray(p) ? { lat: p[0], lng: p[1] } : (p && Number.isFinite(p.lat) ? p : null);
       }
 
-      // 3) Bad road surcharge calculation (badRoadSurcharge across red/yellow badRoadPolygons)
+      // 3) Bad road helpers matching Водій v90 levels ('bad' = red, 'med' = yellow)
+      function classifyBadRoadZone(z) {
+        const q = String((z && (z.level || z.quality)) || 'bad').toLowerCase();
+        if (q === 'green' || q === 'good' || q === 'ok') return 'green';
+        if (q === 'med' || q === 'mid' || q === 'yellow' || q === 'amber' || q === 'warn' || q === 'warning') return 'med';
+        return 'bad';
+      }
+
+      function getSegmentBadLevel(midLat, midLng, bz) {
+        let found = null;
+        for (const z of bz) {
+          if (!z) continue;
+          const pts = Array.isArray(z.points) ? z.points : (Array.isArray(z.pts) ? z.pts : []);
+          if (pts.length < 2) continue;
+          const lvl = classifyBadRoadZone(z);
+          if (lvl === 'green') continue;
+          const hit = pts.some(p => {
+            const pl = Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.lat), Number(p.lng)];
+            return Number.isFinite(pl[0]) && Number.isFinite(pl[1]) && haversineKm(midLat, midLng, pl[0], pl[1]) <= 0.14;
+          });
+          if (hit) {
+            if (lvl === 'bad') return 'bad';
+            found = 'med';
+          }
+        }
+        return found;
+      }
+
+      // Draw ONLY bad/med stretches that actually lie on the active route (clean map on picker/home!)
+      function renderBadRoadsOnActiveRoute() {
+        if (!liveBadRoadLayer) liveBadRoadLayer = L.layerGroup().addTo(map);
+        liveBadRoadLayer.clearLayers();
+        if ((screen !== 'order' && screen !== 'tracking') || !routeLine) return;
+        if (!liveDriverPub || liveDriverPub.badRoadEnabled === false) return;
+        const bz = Array.isArray(liveDriverPub.badRoadPolygons) ? liveDriverPub.badRoadPolygons : [];
+        if (!bz.length) return;
+        const raw = routeLine.getLatLngs ? routeLine.getLatLngs() : [];
+        const pts = raw.map(p => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.lat), Number(p.lng)])
+          .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+        if (pts.length < 2) return;
+
+        // Group consecutive matching route segments into smooth colored runs
+        const runs = [];
+        let cur = null;
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i - 1], b = pts[i];
+          const lvl = getSegmentBadLevel((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, bz);
+          if (lvl) {
+            if (cur && cur.lvl === lvl) {
+              cur.coords.push(b);
+            } else {
+              cur = { lvl, coords: [a, b] };
+              runs.push(cur);
+            }
+          } else {
+            cur = null;
+          }
+        }
+        runs.forEach(run => {
+          const color = run.lvl === 'med' ? '#f59e0b' : '#ef4444';
+          const halo = L.polyline(run.coords, {
+            color: '#ffffff',
+            weight: 9,
+            opacity: 0.9,
+            lineCap: 'round',
+            lineJoin: 'round',
+            interactive: false
+          }).addTo(liveBadRoadLayer);
+          const core = L.polyline(run.coords, {
+            color,
+            weight: 5.5,
+            opacity: 0.98,
+            lineCap: 'round',
+            lineJoin: 'round',
+            interactive: false
+          }).addTo(liveBadRoadLayer);
+          if (halo.bringToFront) halo.bringToFront();
+          if (core.bringToFront) core.bringToFront();
+        });
+      }
+
+      // Bad road surcharge calculation (matching Водій v90 'bad' = red, 'med' = yellow)
       function computeBadRoadSurcharge(routeLatLngs) {
         if (!liveDriverPub || liveDriverPub.badRoadEnabled === false) {
           return { badRoadSurcharge: 0, redKm: 0, yellowKm: 0, reason: '' };
@@ -2329,22 +2377,11 @@
         let redKm = 0, yellowKm = 0;
         for (let i = 1; i < routeLatLngs.length; i++) {
           const a = routeLatLngs[i - 1], b = routeLatLngs[i];
-          const midLat = (a[0] + b[0]) / 2, midLng = (a[1] + b[1]) / 2;
+          const lvl = getSegmentBadLevel((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, bz);
+          if (!lvl) continue;
           const segKm = haversineKm(a[0], a[1], b[0], b[1]);
-          for (const z of bz) {
-            const pts = Array.isArray(z.points) ? z.points : (Array.isArray(z.pts) ? z.pts : []);
-            const q = (z.quality || z.level || 'red').toLowerCase();
-            if (q === 'green' || pts.length < 2) continue;
-            const hit = pts.some(p => {
-              const pl = Array.isArray(p) ? p : [p.lat, p.lng];
-              return haversineKm(midLat, midLng, pl[0], pl[1]) <= 0.14;
-            });
-            if (hit) {
-              if (q === 'yellow') yellowKm += segKm;
-              else redKm += segKm;
-              break;
-            }
-          }
+          if (lvl === 'med') yellowKm += segKm;
+          else redKm += segKm;
         }
         const rate = Number(liveDriverPub.intercityRate ?? 18);
         const pct = Number(liveDriverPub.badRoadPct ?? 25) / 100;
@@ -2357,13 +2394,12 @@
         return { badRoadSurcharge, redKm, yellowKm, reason };
       }
 
-      // 4) Valhalla exclude_locations builder (auto-bypass red road segments)
+      // 4) Valhalla exclude_locations builder (auto-bypass ONLY truly red/'bad' road segments)
       function buildValhallaExcludeLocations(fromLL, toLL) {
         const bz = (liveDriverPub && Array.isArray(liveDriverPub.badRoadPolygons)) ? liveDriverPub.badRoadPolygons : [];
         const excludes = [];
         bz.forEach(z => {
-          const q = (z.quality || z.level || 'red').toLowerCase();
-          if (q !== 'red') return;
+          if (classifyBadRoadZone(z) !== 'bad') return;
           const pts = Array.isArray(z.points) ? z.points : (Array.isArray(z.pts) ? z.pts : []);
           if (!pts.length) return;
           const mid = pts[Math.floor(pts.length / 2)];
