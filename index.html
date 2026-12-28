@@ -48,183 +48,6 @@
     }
     button { transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
     button:active:not(:disabled) { transform: scale(0.98); }
-  
-    /* ===== v119 Modern Bolt/Uklon Light Theme & Animated Pin ===== */
-    #boltCenterPin.v119-pin {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-top: -54px;
-      pointer-events: none;
-    }
-    #boltCenterPin.v119-pin .pin-body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      transform: translateY(0) scale(1);
-      transition: transform 0.12s cubic-bezier(0.22, 1.4, 0.36, 1);
-      will-change: transform;
-    }
-    #boltCenterPin.v119-pin.dragging .pin-body {
-      transform: translateY(-15px) scale(1.06);
-      transition: transform 0.08s cubic-bezier(0.2, 0.9, 0.2, 1);
-    }
-    #boltCenterPin.v119-pin #boltCenterBadge {
-      width: 40px !important;
-      height: 40px !important;
-      border-radius: 9999px;
-      background: #0f172a !important;
-      color: #ffffff !important;
-      border: 2.5px solid #ffffff;
-      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.32);
-      transition: background 0.16s ease, box-shadow 0.16s ease;
-    }
-    #boltCenterPin.v119-pin.mode-from #boltCenterBadge {
-      background: #16a34a !important;
-      box-shadow: 0 10px 22px rgba(22, 163, 74, 0.38);
-    }
-    #boltCenterPin.v119-pin .pin-stem {
-      width: 3.5px;
-      height: 14px;
-      background: #0f172a;
-      border-radius: 0 0 9999px 9999px;
-      margin-top: -2px;
-      transition: background 0.16s ease;
-    }
-    #boltCenterPin.v119-pin.mode-from .pin-stem { background: #16a34a; }
-    #boltCenterPin.v119-pin .pin-ground {
-      width: 10px;
-      height: 5px;
-      border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.28);
-      margin-top: 1px;
-      transition: transform 0.16s ease, opacity 0.16s ease;
-    }
-    #boltCenterPin.v119-pin.dragging .pin-ground { transform: scale(0.6); opacity: 0.4; }
-    #boltCenterPin.v119-pin .pin-exact-dot {
-      position: absolute;
-      bottom: 1px;
-      width: 5px;
-      height: 5px;
-      border-radius: 9999px;
-      background: #0f172a;
-      opacity: 0;
-      transition: opacity 0.1s ease;
-    }
-    #boltCenterPin.v119-pin.dragging .pin-exact-dot { opacity: 0.95; }
-    #boltCenterPin.v119-pin.mode-from .pin-exact-dot { background: #16a34a; }
-    #boltCenterPin.v119-pin .pin-pulse-ring {
-      position: absolute;
-      bottom: -2px;
-      width: 10px;
-      height: 10px;
-      border-radius: 9999px;
-      border: 2.5px solid #16a34a;
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.45);
-    }
-    #boltCenterPin.v119-pin.settled .pin-pulse-ring {
-      animation: v119PinPulse 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-    }
-    @keyframes v119PinPulse {
-      0% { opacity: 0.9; transform: scale(0.45); }
-      100% { opacity: 0; transform: scale(3.2); }
-    }
-    #paxBottomSheet.is-moving {
-      opacity: 0.68 !important;
-      transition: opacity 0.12s ease !important;
-    }
-    /* Crisp light edge-to-edge bottom sheet on mobile */
-    @media (max-width: 1023px) {
-      #paxSheetContainer {
-        bottom: 0 !important;
-        left: 0 !important;
-        right: 0 !important;
-        gap: 6px !important;
-      }
-      #paxBottomSheet {
-        border-radius: 26px 26px 0 0 !important;
-        border-left: 0 !important;
-        border-right: 0 !important;
-        border-bottom: 0 !important;
-        box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.16) !important;
-      }
-      #mapPointPickerRow {
-        padding-left: 10px;
-        padding-right: 10px;
-      }
-      #routeChoiceBar {
-        padding-left: 10px;
-        padding-right: 10px;
-      }
-    }
-    /* Modern white top header & clean buttons */
-    #paxBottomSheet .v119-sheet-head {
-      background: #ffffff !important;
-      color: #0f172a !important;
-      border-bottom: 1px solid #f1f5f9 !important;
-    }
-    #paxBottomSheet .v119-sheet-head .v119-handle {
-      background: #cbd5e1 !important;
-      width: 40px !important;
-      height: 4.5px !important;
-    }
-    #paxBottomSheet #paxTotalPrice {
-      background: none !important;
-      -webkit-text-fill-color: #0f172a !important;
-      color: #0f172a !important;
-      font-size: 1.55rem !important;
-      line-height: 1 !important;
-    }
-    #paxBottomSheet #sheetMiniTitle {
-      color: #0f172a !important;
-      font-weight: 800 !important;
-    }
-    #paxBottomSheet #paxRouteStats {
-      color: #64748b !important;
-      font-weight: 600 !important;
-    }
-    #paxBottomSheet #paxTariffTypeBadge {
-      background: #ecfdf5 !important;
-      color: #047857 !important;
-      border: 1px solid #a7f3d0 !important;
-    }
-    #paxBottomSheet #btnToggleSheet {
-      background: #f1f5f9 !important;
-      color: #0f172a !important;
-      box-shadow: none !important;
-      border: 1px solid #e2e8f0 !important;
-    }
-    #paxBottomSheet #btnSubmitOrder {
-      background: #16a34a !important;
-      color: #ffffff !important;
-      border-radius: 14px !important;
-      font-size: 0.95rem !important;
-      padding-top: 0.72rem !important;
-      padding-bottom: 0.72rem !important;
-      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.28) !important;
-    }
-    #paxBottomSheet #btnSubmitOrder:hover {
-      background: #15803d !important;
-    }
-    #paxBottomSheet #btnHeaderRefreshOrder {
-      background: #f1f5f9 !important;
-      color: #0f172a !important;
-      border: 1px solid #e2e8f0 !important;
-    }
-    #paxBottomSheet #paxDistanceLimitWarn {
-      background: #fef3c7 !important;
-      color: #92400e !important;
-      border-color: #fde68a !important;
-    }
-    /* Hide noisy full-width dark confirm banner slightly lighter */
-    #btnConfirmCenterPin {
-      background: rgba(15, 23, 42, 0.92) !important;
-      border-radius: 9999px !important;
-    }
-
   </style>
   <style>
     /* Unified modern card polish */
@@ -352,14 +175,9 @@
 
         <!-- Bolt-style Center Pin -->
         <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-[400]">
-          <div id="boltCenterPin" class="v119-pin">
-            <div class="pin-body">
-              <div id="boltCenterBadge" class="font-black text-sm flex items-center justify-center">Б</div>
-              <div class="pin-stem"></div>
-            </div>
-            <div class="pin-ground"></div>
-            <div class="pin-exact-dot"></div>
-            <div class="pin-pulse-ring"></div>
+          <div id="boltCenterPin" class="-mt-14 flex flex-col items-center">
+            <div id="boltCenterBadge" class="w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-extrabold text-sm border-2 border-white shadow-lg flex items-center justify-center">Б</div>
+            <div class="w-1 h-3 bg-slate-900 rounded-b-full shadow"></div>
           </div>
         </div>
 
@@ -392,8 +210,8 @@
         <!-- Collapsible Bottom Sheet Overlaid on the Map -->
         <div id="paxBottomSheet" class="relative w-full min-h-0 bg-white/[0.97] rounded-3xl shadow-[0_-12px_40px_rgba(2,6,23,0.22)] border border-slate-200/90 ring-1 ring-white/60 flex flex-col overflow-hidden transition-all duration-200 pointer-events-auto" style="max-height: 100%;">
         <!-- Luxury Dark Obsidian-Emerald Sticky Header (Price + Stats + Order CTA) -->
-        <div class="v119-sheet-head px-4 pt-2 pb-3 shrink-0 space-y-2.5">
-          <div class="v119-handle rounded-full mx-auto"></div>
+        <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white px-3.5 pt-2 pb-2.5 border-b border-amber-400/25 shrink-0 space-y-2">
+          <div class="w-10 h-1 rounded-full bg-white/30 mx-auto"></div>
           <div class="flex items-center justify-between gap-2">
             <div id="sheetCompactSummary" class="min-w-0 flex-1 cursor-pointer select-none">
               <div class="flex items-center gap-2">
@@ -2272,49 +2090,18 @@
 
     async function reverseGeocodeName(lat, lng) {
       const nearest = findNearestPlace(lat, lng);
-      if (nearest.distKm <= 0.12) return { name: nearest.place.name, address: nearest.place.address };
-      // v118: Google Geocoder priority when googleMapsKey is configured
-      try {
-        if (state && state.driverConfig && state.driverConfig.googleMapsKey && typeof ensurePaxGoogleMapsSdk === 'function') {
-          const ok = await ensurePaxGoogleMapsSdk(state.driverConfig.googleMapsKey);
-          if (ok && window.google && google.maps && google.maps.Geocoder) {
-            const gRes = await new Promise(resolve => {
-              new google.maps.Geocoder().geocode({ location: { lat, lng }, language: 'uk' }, (results, status) => {
-                if (status === 'OK' && results && results.length) resolve(results[0]);
-                else resolve(null);
-              });
-            });
-            if (gRes && gRes.formatted_address) {
-              const cleanAddr = gRes.formatted_address.replace(/,\s*Україна$/i, '').replace(/,\s*\d{5}$/, '').trim();
-              const ac = gRes.address_components || [];
-              const locObj = ac.find(c => c.types && (c.types.includes('locality') || c.types.includes('sublocality')));
-              const poiObj = ac.find(c => c.types && (c.types.includes('point_of_interest') || c.types.includes('establishment')));
-              const routeObj = ac.find(c => c.types && c.types.includes('route'));
-              const numObj = ac.find(c => c.types && c.types.includes('street_number'));
-              const shortStreet = routeObj ? `${routeObj.short_name}${numObj ? ' ' + numObj.short_name : ''}` : '';
-              const label = poiObj ? (shortStreet ? `${poiObj.short_name} (${shortStreet})` : poiObj.short_name) : (shortStreet || cleanAddr.split(',').slice(0, 2).join(', '));
-              return { name: label, address: 'Рівненська область', settlement: locObj ? locObj.long_name : '' };
-            }
-          }
-        }
-      } catch (e) {}
+      if (nearest.distKm <= 0.18) return { name: nearest.place.name, address: nearest.place.address };
       try {
         const rctrl = new AbortController();
-        const rtm = setTimeout(() => rctrl.abort(), 2000);
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=uk&zoom=18&addressdetails=1&namedetails=1`, { signal: rctrl.signal });
+        const rtm = setTimeout(() => rctrl.abort(), 1800);
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=uk&zoom=18`, { signal: rctrl.signal });
         clearTimeout(rtm);
         const data = await res.json();
         const a = data && data.address ? data.address : null;
         if (a) {
           const street = a.road || a.pedestrian || a.residential || a.path || '';
-          const house = a.house_number ? ` ${a.house_number}` : '';
+          const house = a.house_number ? `, ${a.house_number}` : '';
           const settlement = a.village || a.town || a.hamlet || a.city || a.suburb || '';
-          const poiRaw = (data.namedetails && (data.namedetails['name:uk'] || data.namedetails.name)) || data.name || a.shop || a.amenity || a.office || a.tourism || a.healthcare || a.leisure || a.craft || '';
-          const isPoi = Boolean(poiRaw) && poiRaw !== street && poiRaw !== settlement && data.category !== 'highway' && data.category !== 'boundary' && data.category !== 'place';
-          if (isPoi) {
-            const name = street ? `${poiRaw} (${street}${house})` : poiRaw;
-            return { name, address: [settlement, a.county || 'Рівненська область'].filter(Boolean).join(', '), settlement };
-          }
           const parts = [];
           if (street) parts.push(street + house);
           if (settlement) parts.push(settlement);
@@ -2328,7 +2115,6 @@
     }
 
     async function pickMapPoint(lat, lng) {
-      if (window.paxHaptic) window.paxHaptic(12);
       const target = state.paxPinTarget;
       const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 1.75;
       const tempId = 'map_' + Date.now();
@@ -2849,9 +2635,8 @@
             const st = [a.road, a.house_number].filter(Boolean).join(', ');
             const loc = a.village || a.town || a.city || a.hamlet || '';
             const parts = (d.display_name || '').split(',').map(x => x.trim());
-            const poiRaw = poi || a.shop || a.amenity || a.office || a.tourism || a.healthcare || a.leisure || a.craft || '';
-            const poiClean = poiRaw && !st.includes(poiRaw) && poiRaw !== loc && d.category !== 'highway' && d.category !== 'boundary' ? poiRaw : '';
-            const name = poiClean ? (st ? `${poiClean} (${st})` : poiClean) : ([st, loc].filter(Boolean).join(', ') || parts.slice(0, 2).join(', ') || q);
+            const poiClean = poi && !st.includes(poi) && poi !== loc ? poi : '';
+            const name = [poiClean, st, loc].filter(Boolean).join(', ') || parts.slice(0, 2).join(', ') || q;
             return {
               id: 'geo_' + Date.now() + '_' + i,
               name,
@@ -2938,7 +2723,7 @@
       });
     };
     function initMap() {
-      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
+      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
       setTimeout(() => paxMap && paxMap.invalidateSize(true), 120);
       if (window.ResizeObserver) {
         const tbEl = document.getElementById('tabBooking');
@@ -2948,41 +2733,8 @@
         new ResizeObserver(() => paxMap && paxMap.invalidateSize(false)).observe(document.getElementById('paxMapWrapper'));
       }
       let paxTileFallback = 0;
-      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: true, keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: false }).addTo(paxMap);
-      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, crossOrigin: true, keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: false });
-      // v118: gentle haptic ticks when rotating the map
-      window.paxHaptic = (ms = 10) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
-      let _lastRotStep = 0;
-      // v119: Bolt/Uklon animated center pin + instant haptic settle + sheet dim
-      const _v119Pin = document.getElementById('boltCenterPin');
-      const _v119Sheet = document.getElementById('paxBottomSheet');
-      const _syncV119PinMode = () => {
-        if (!_v119Pin) return;
-        _v119Pin.classList.toggle('mode-from', state.paxPinTarget === 'from');
-      };
-      setInterval(_syncV119PinMode, 350);
-      paxMap.on('movestart', () => {
-        if (_v119Pin) { _v119Pin.classList.remove('settled'); _v119Pin.classList.add('dragging'); }
-        if (_v119Sheet) _v119Sheet.classList.add('is-moving');
-        if (window.paxHaptic) window.paxHaptic(8);
-      });
-      paxMap.on('moveend', () => {
-        if (_v119Pin) {
-          _v119Pin.classList.remove('dragging');
-          void _v119Pin.offsetWidth;
-          _v119Pin.classList.add('settled');
-        }
-        if (_v119Sheet) _v119Sheet.classList.remove('is-moving');
-        if (window.paxHaptic) window.paxHaptic(14);
-      });
-      paxMap.on('rotate', () => {
-        try {
-          if (typeof paxMap.getBearing !== 'function') return;
-          const b = Math.round(((paxMap.getBearing() % 360) + 360) % 360);
-          const step = Math.round(b / 15);
-          if (step !== _lastRotStep) { _lastRotStep = step; window.paxHaptic(b < 4 || b > 356 ? 14 : 5); }
-        } catch (e) {}
-      });
+      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: true }).addTo(paxMap);
+      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, crossOrigin: true });
       paxTile.on('tileerror', () => {
         if (!isSat && paxTileFallback === 0) {
           paxTileFallback = 1;
