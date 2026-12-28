@@ -472,7 +472,7 @@
       const TILE_MAP = 'https://mt{s}.google.com/vt/lyrs=m&scale=2&x={x}&y={y}&z={z}&hl=uk';
       const TILE_SAT = 'https://mt{s}.google.com/vt/lyrs=y&scale=2&x={x}&y={y}&z={z}&hl=uk';
 
-      const PLACES = [
+      const PLACES = window.PLACES_REF = [
         { id: 'center', name: 'смт Гоща, центр', sub: 'вул. Незалежності', lat: 50.59867, lng: 26.67517, isLocal: true, fixed: 0 },
         { id: 'np1', name: 'Нова Пошта №1', sub: 'смт Гоща', lat: 50.6024, lng: 26.6762, isLocal: true, fixed: 0 },
         { id: 'hospital', name: 'ЦРЛ (лікарня)', sub: 'смт Гоща', lat: 50.6012, lng: 26.6828, isLocal: true, fixed: 0 },
@@ -517,7 +517,7 @@
       let geocodeTimer = null, geocodeCtrl = null, toastTimer = null;
 
       // Map
-      const map = L.map('map', {
+      const map = window.paxMapRef = L.map('map', {
         zoomControl: false, attributionControl: false,
         zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90,
         inertia: true, inertiaDeceleration: 2400, inertiaMaxSpeed: 1600, easeLinearity: 0.18
@@ -1567,18 +1567,95 @@
         else alert('Номер водія ще не налаштований');
       });
 
-      // Live Firebase config & driver online status
+      // Live Firebase driverPublic sync (matches Driver v90 100%!)
+      let _driverMarker = null;
+      let _zoneLayerGroup = null;
+
+      function syncDriverZonesAndCar(d) {
+        if (!window.paxMapRef || typeof L === 'undefined') return;
+        const m = window.paxMapRef;
+
+        // Live driver car marker
+        if (d.driverPos && Number.isFinite(Number(d.driverPos.lat)) && Number.isFinite(Number(d.driverPos.lng)) && d.driverOnline !== false) {
+          const ll = [Number(d.driverPos.lat), Number(d.driverPos.lng)];
+          if (!_driverMarker) {
+            const carIcon = L.divIcon({
+              className: '',
+              html: '<div style="width:32px;height:32px;border-radius:9999px;background:#0f172a;color:#fff;border:2.5px solid #10b981;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,0.35);">🚕</div>',
+              iconSize: [32, 32], iconAnchor: [16, 16]
+            });
+            _driverMarker = L.marker(ll, { icon: carIcon, interactive: false, zIndexOffset: 500 }).addTo(m);
+          } else {
+            _driverMarker.setLatLng(ll);
+          }
+        } else if (_driverMarker) {
+          try { m.removeLayer(_driverMarker); } catch (e) {}
+          _driverMarker = null;
+        }
+
+        // Render driver-added villagePolygons & badRoadPolygons (subtle, non-blocking)
+        if (!_zoneLayerGroup) _zoneLayerGroup = L.layerGroup().addTo(m);
+        _zoneLayerGroup.clearLayers();
+        const polys = d.villagePolygons || {};
+        if (polys && typeof polys === 'object') {
+          Object.values(polys).forEach(pts => {
+            if (Array.isArray(pts) && pts.length >= 3) {
+              const latlngs = pts.map(p => Array.isArray(p) ? p : [p.lat, p.lng]).filter(x => Number.isFinite(Number(x[0])) && Number.isFinite(Number(x[1])));
+              if (latlngs.length >= 3) {
+                L.polygon(latlngs, { color: '#10b981', weight: 1.5, opacity: 0.45, fillColor: '#10b981', fillOpacity: 0.05, interactive: false }).addTo(_zoneLayerGroup);
+              }
+            }
+          });
+        }
+        const bads = d.badRoadPolygons || [];
+        if (Array.isArray(bads)) {
+          bads.forEach(z => {
+            const pts = Array.isArray(z) ? z : (z && z.points);
+            if (!Array.isArray(pts) || pts.length < 2) return;
+            const latlngs = pts.map(p => Array.isArray(p) ? p : [p.lat, p.lng]).filter(x => Number.isFinite(Number(x[0])) && Number.isFinite(Number(x[1])));
+            if (latlngs.length < 2) return;
+            const isRed = z && (z.level === 'red' || z.type === 'red');
+            const col = isRed ? '#ef4444' : '#f59e0b';
+            if (latlngs.length >= 3 && !(z && z.isLine)) {
+              L.polygon(latlngs, { color: col, weight: 2, opacity: 0.65, fillColor: col, fillOpacity: 0.14, interactive: false }).addTo(_zoneLayerGroup);
+            } else {
+              L.polyline(latlngs, { color: col, weight: 4, opacity: 0.72, interactive: false }).addTo(_zoneLayerGroup);
+            }
+          });
+        }
+      }
+
       async function syncDriverConfig() {
         try {
-          const r = await fetch(`${FB_URL}/hoshcha_taxi/driverConfig.json?_t=${Date.now()}`, { cache: 'no-store' });
+          const r = await fetch(`${FB_URL}/hoshcha_taxi/driverPublic.json?_t=${Date.now()}`, { cache: 'no-store' });
           if (!r.ok) return;
           const d = await r.json();
           if (!d || typeof d !== 'object') return;
           Object.assign(window.HOSHCHA_LIVE.driverConfig, d);
+          // Sync live status badge inside header pill
           const isOnline = d.driverOnline !== false;
+          const isBreak = Boolean(d.driverBreak);
+          const isBusy = Boolean(d.driverBusy);
+          let stText = 'Водій на лінії';
+          let dotCol = '#34d399';
+          if (!isOnline) { stText = 'Зараз офлайн'; dotCol = '#94a3b8'; }
+          else if (isBreak) { stText = 'Перерва'; dotCol = '#fbbf24'; }
+          else if (isBusy) { stText = 'На виклику'; dotCol = '#818cf8'; }
           document.querySelectorAll('#statusDotLabel, [data-driver-status]').forEach(el => {
-            el.textContent = isOnline ? 'Водій на лінії' : 'Зараз офлайн';
+            el.textContent = stText;
           });
+          // Also update preview's topHomeHeader status text
+          const hdrStatus = document.querySelector('#topHomeHeader span.text-emerald-300, #topHomeHeader span.text-emerald-400');
+          if (hdrStatus) hdrStatus.textContent = `● ${stText}`;
+          const dotEl = document.querySelector('#topHomeHeader .bg-emerald-400, #topHomeHeader .bg-slate-400');
+          if (dotEl) dotEl.style.backgroundColor = dotCol;
+          // Sync live fixedVillageFares back to preview's PLACES prices if available
+          if (d.fixedVillageFares && typeof d.fixedVillageFares === 'object' && Array.isArray(window.PLACES_REF)) {
+            window.PLACES_REF.forEach(p => {
+              if (d.fixedVillageFares[p.id] > 0) p.fixed = Number(d.fixedVillageFares[p.id]);
+            });
+          }
+          syncDriverZonesAndCar(d);
         } catch (e) {}
       }
 
@@ -1728,8 +1805,11 @@
       }
 
       loadProfile();
+      if (!window.HOSHCHA_LIVE.profile) {
+        setTimeout(() => openProfile(false), 350);
+      }
       syncDriverConfig();
-      setInterval(syncDriverConfig, 15000);
+      setInterval(syncDriverConfig, 10000);
       try {
         const savedAct = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null');
         if (savedAct && savedAct.id && (Date.now() - (savedAct.createdAtMs || 0) < 3 * 3600 * 1000)) {
