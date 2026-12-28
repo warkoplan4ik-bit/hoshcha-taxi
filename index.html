@@ -189,6 +189,7 @@
       pointer-events: none !important;
       z-index: 380 !important;
     }
+    #boltCenterPin.v122-pin.hidden { display: none !important; }
     #boltCenterPin.v122-pin {
       position: relative;
       display: flex;
@@ -529,6 +530,20 @@
               <button id="btnToggleSheet" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-400 hover:to-cyan-400 text-white text-xs font-extrabold shadow-lg shadow-blue-500/30 ring-1 ring-white/25 transition shrink-0">▼ Мапа</button>
             </div>
           </div>
+          <div id="v124RouteStrip" class="rounded-2xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 space-y-1 text-[12px]">
+            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="document.getElementById('btnMapPickFrom')?.click()">
+              <span class="w-4 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-black flex items-center justify-center shrink-0">А</span>
+              <span id="v124FromLabel" class="font-bold text-slate-800 truncate flex-1">Визначаємо точку А...</span>
+            </div>
+            <div class="h-px bg-slate-200/80"></div>
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" onclick="document.getElementById('btnMapPickTo')?.click()">
+                <span class="w-4 h-4 rounded-full bg-slate-900 text-white text-[9px] font-black flex items-center justify-center shrink-0">Б</span>
+                <span id="v124ToLabel" class="font-bold text-slate-500 truncate flex-1">Перетягни карту або тапни Б</span>
+              </div>
+              <button id="v124ClearToBtn" type="button" onclick="window.v124ClearTarget && window.v124ClearTarget('to')" title="Очистити Б" class="hidden w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-black flex items-center justify-center shrink-0">✕</button>
+            </div>
+          </div>
           <div id="paxDistanceLimitWarn" class="hidden text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40 rounded-xl px-3 py-1.5"></div>
           <button id="btnSubmitOrder" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/25">
             ЗАМОВИТИ ТАКСІ
@@ -601,7 +616,7 @@
           <div id="paxPaymentBlock" class="space-y-2 bg-slate-50 border-2 border-amber-300 rounded-2xl p-3 transition-all">
             <div class="flex items-center justify-between gap-2">
               <span id="paxPaymentStepLabel" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">2. Оберіть оплату (обов'язково)</span>
-              <span id="paxQuickPriceInline" class="text-xs font-extrabold text-emerald-700">Оберіть маршрут</span>
+              <span id="paxQuickPriceInline" class="whitespace-nowrap shrink-0 text-xs font-extrabold text-emerald-700">Оберіть маршрут</span>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <button id="btnPayCash" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-white text-slate-800 border-2 border-slate-300 hover:border-emerald-500 transition">💵 Готівка</button>
@@ -3076,6 +3091,83 @@
       setInterval(() => {
         if (_v122Pin) _v122Pin.classList.toggle('mode-from', state.paxPinTarget === 'from');
       }, 300);
+      // v124: Always-visible live street/POI strip + live reverse-geocode under center pin
+      let _v124GeoTimer = null;
+      let _v124GeoSeq = 0;
+      let _v124PinAddr = '';
+      window.v124SyncStrip = () => {
+        const fEl = document.getElementById('v124FromLabel');
+        const tEl = document.getElementById('v124ToLabel');
+        const clrBtn = document.getElementById('v124ClearToBtn');
+        if (fEl) {
+          if (state.paxFrom && state.paxFrom.name) {
+            fEl.textContent = state.paxFrom.name;
+            fEl.className = 'font-bold text-slate-900 truncate flex-1';
+          } else if (state.paxPinTarget === 'from' && _v124PinAddr) {
+            fEl.textContent = '📍 ' + _v124PinAddr;
+            fEl.className = 'font-bold text-emerald-700 truncate flex-1';
+          } else {
+            fEl.textContent = 'Оберіть точку подачі А';
+            fEl.className = 'font-semibold text-slate-400 truncate flex-1';
+          }
+        }
+        if (tEl) {
+          if (state.paxTo && state.paxTo.name) {
+            tEl.textContent = state.paxTo.name;
+            tEl.className = 'font-bold text-slate-900 truncate flex-1';
+          } else if (state.paxPinTarget !== 'from' && _v124PinAddr) {
+            tEl.textContent = '📍 ' + _v124PinAddr;
+            tEl.className = 'font-bold text-slate-900 truncate flex-1';
+          } else {
+            tEl.textContent = 'Перетягни карту або тапни Б';
+            tEl.className = 'font-semibold text-slate-400 truncate flex-1';
+          }
+        }
+        if (clrBtn) clrBtn.classList.toggle('hidden', !(state.paxTo && state.paxTo.name));
+      };
+      window.v124ClearTarget = (which) => {
+        if (which === 'to') {
+          state.paxTo = null;
+          state.paxPinTarget = 'to';
+        } else {
+          state.paxFrom = null;
+          state.paxPinTarget = 'from';
+        }
+        _v124PinAddr = '';
+        if (window.paxHaptic) window.paxHaptic(10);
+        if (typeof renderUI === 'function') renderUI(false);
+        if (typeof fetchOsrmRoute === 'function') fetchOsrmRoute();
+        window.v124SyncStrip();
+        // Trigger immediate address preview under pin
+        if (paxMap && typeof reverseGeocodeName === 'function') {
+          const c = paxMap.getCenter();
+          reverseGeocodeName(c.lat, c.lng).then(r => {
+            if (r && r.name) { _v124PinAddr = r.name; window.v124SyncStrip(); }
+          }).catch(() => {});
+        }
+      };
+      setInterval(window.v124SyncStrip, 350);
+      paxMap.on('moveend', () => {
+        const cPinEl = document.getElementById('boltCenterPin');
+        if (!cPinEl || cPinEl.classList.contains('hidden')) return;
+        clearTimeout(_v124GeoTimer);
+        const mySeq = ++_v124GeoSeq;
+        _v124GeoTimer = setTimeout(async () => {
+          try {
+            const c = paxMap.getCenter();
+            const res = await reverseGeocodeName(c.lat, c.lng);
+            if (mySeq !== _v124GeoSeq || !res || !res.name) return;
+            _v124PinAddr = res.name;
+            window.v124SyncStrip();
+            const btnC = document.getElementById('btnConfirmCenterPin');
+            if (btnC) {
+              const lbl = state.paxPinTarget === 'from' ? 'А' : 'Б';
+              btnC.textContent = `📍 ${lbl}: ${res.name}`;
+            }
+          } catch (e) {}
+        }, 160);
+      });
+
       paxMap.on('movestart', () => {
         if (_v122Pin) { _v122Pin.classList.remove('settled'); _v122Pin.classList.add('dragging'); }
         if (window.paxHaptic) window.paxHaptic(8);
@@ -3605,7 +3697,7 @@
       const isCard = payVal === 'Переказ на картку';
       const m = state.paxFrom && state.paxTo ? computeMetrics(state.paxFrom, state.paxTo, state.paxExtras) : null;
       if (inlinePrice) {
-        inlinePrice.textContent = m ? (`<span class="whitespace-nowrap">До сплати:&nbsp;</span>${m.price} ₴` + (m.pickupFee > 0 ? ` (подача +${m.pickupFee} ₴)` : '')) : `від ${state.driverConfig.minFare} ₴`;
+        inlinePrice.textContent = m ? (`До сплати: ${m.price} ₴` + (m.pickupFee > 0 ? ` (подача +${m.pickupFee} ₴)` : '')) : `від ${state.driverConfig.minFare} ₴`;
       }
 
       if (cashBox) {
