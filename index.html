@@ -269,8 +269,14 @@
       </button>
     </div>
 
+    <!-- Live Driver Status Pill visible on starting PICKER screen -->
+    <div id="pickerDriverStatusPill" class="absolute top-16 left-3.5 z-[440] pointer-events-none flex items-center gap-1.5 bg-slate-900/92 backdrop-blur text-white rounded-full px-3 py-1 shadow-md border border-white/10 text-[11px] font-extrabold">
+      <span id="pickerStatusDot" class="w-2 h-2 rounded-full bg-slate-400 inline-block"></span>
+      <span id="pickerStatusText">Перевіряємо водія...</span>
+    </div>
+
     <!-- Live Air Alert Banner (synced from Водій v90 airAlert) -->
-    <div id="liveAirAlertBanner" class="hidden absolute top-14 left-3 right-3 z-[450] rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 text-white px-3.5 py-2 shadow-lg border border-red-300/40 flex items-center gap-2 text-[12px] font-extrabold">
+    <div id="liveAirAlertBanner" class="hidden absolute top-24 left-3 right-3 z-[450] rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 text-white px-3.5 py-2 shadow-lg border border-red-300/40 flex items-center gap-2 text-[12px] font-extrabold">
       <span class="animate-pulse">🚨</span>
       <span>Повітряна тривога! Врахуйте можливу затримку авто.</span>
     </div>
@@ -1037,12 +1043,14 @@
         if (next === 'picker') {
           $('topHomeHeader').classList.add('hidden');
           $('topPickerHeader').classList.remove('hidden');
+          if ($('pickerDriverStatusPill')) $('pickerDriverStatusPill').classList.remove('hidden');
           pinWrap.classList.add('visible');
           $('viewPicker').classList.remove('hidden');
           clearOverlays();
         } else {
           $('topHomeHeader').classList.remove('hidden');
           $('topPickerHeader').classList.add('hidden');
+          if ($('pickerDriverStatusPill')) $('pickerDriverStatusPill').classList.add('hidden');
           pinWrap.classList.remove('visible', 'dragging');
           if (next === 'home') $('viewHome').classList.remove('hidden');
           if (next === 'order') $('viewOrder').classList.remove('hidden');
@@ -1933,14 +1941,30 @@
             ptA = { name: gName || 'Моя локація', lat: gLat, lng: gLng };
             updateHomeLabels();
             if ($('pickerFromChipText')) $('pickerFromChipText').textContent = `А: ${ptA.name}`;
+            // Draw pulsing blue dot at passenger's real GPS position
+            try {
+              if (!window.__paxGpsDot) {
+                window.__paxGpsDot = L.marker([gLat, gLng], {
+                  icon: L.divIcon({
+                    className: '',
+                    html: '<div style="width:18px;height:18px;border-radius:9999px;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,0.22),0 2px 8px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [18, 18], iconAnchor: [9, 9]
+                  }),
+                  zIndexOffset: 300
+                }).addTo(map);
+              } else {
+                window.__paxGpsDot.setLatLng([gLat, gLng]);
+              }
+            } catch (e) {}
             if (screen === 'picker' && pickerMode === 'dropoff') {
-              map.setView([gLat, gLng], 16, { animate: false });
-              const ll = getPinLatLng();
-              syncPinAddress(ll.lat, ll.lng, false);
+              suppressNextMoveSync = true;
+              const dest = centerForPin(gLat, gLng, 16.5);
+              map.flyTo(dest, 16.5, { animate: true, duration: 0.55 });
+              syncPinAddress(gLat, gLng, false);
             }
           },
           () => {},
-          { timeout: 3500 }
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
         );
       }
       // ==================== LIVE FIREBASE BRIDGE (Водій v90) ====================
@@ -1971,6 +1995,24 @@
           } else {
             statusEl.className = 'text-[9.5px] font-bold text-emerald-400 flex items-center gap-1';
             statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>Водій на лінії';
+          }
+        }
+
+        // Also update live status pill on starting PICKER screen!
+        const pDot = $('pickerStatusDot'), pTxt = $('pickerStatusText');
+        if (pDot && pTxt) {
+          if (pub.driverOnline === false) {
+            pDot.className = 'w-2 h-2 rounded-full bg-slate-400 inline-block';
+            pTxt.textContent = 'Водій офлайн';
+          } else if (pub.driverBreak) {
+            pDot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+            pTxt.textContent = 'Водій на перерві';
+          } else if (pub.driverBusy) {
+            pDot.className = 'w-2 h-2 rounded-full bg-indigo-400 inline-block animate-pulse';
+            pTxt.textContent = 'Водій на виклику';
+          } else {
+            pDot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse';
+            pTxt.textContent = 'Водій на лінії';
           }
         }
 
