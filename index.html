@@ -357,6 +357,31 @@
       color: #ffffff !important;
     }
 
+  
+    /* ===== v125 Swipeable Sheet + Inline A/B Search Dropdown ===== */
+    #paxBottomSheet .v122-handle-zone {
+      padding: 6px 0 6px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #paxBottomSheet .v122-handle-zone:active { cursor: grabbing; }
+    #v125SearchPanel {
+      position: fixed !important;
+      left: 10px !important;
+      right: 10px !important;
+      bottom: 220px;
+      z-index: 900 !important;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.24);
+      max-height: 230px;
+      overflow-y: auto;
+    }
+    #v125SearchPanel.hidden { display: none !important; }
+
   </style>
   <style>
     /* Unified modern card polish */
@@ -507,7 +532,7 @@
         <div id="paxBottomSheet" class="relative w-full min-h-0 bg-white/[0.97] rounded-3xl shadow-[0_-12px_40px_rgba(2,6,23,0.22)] border border-slate-200/90 ring-1 ring-white/60 flex flex-col overflow-hidden transition-all duration-200 pointer-events-auto" style="max-height: 100%;">
         <!-- Luxury Dark Obsidian-Emerald Sticky Header (Price + Stats + Order CTA) -->
         <div class="v122-sheet-head px-4 pt-2 pb-3 shrink-0 space-y-2">
-          <div class="v122-handle rounded-full mx-auto"></div>
+          <div id="v125SwipeZone" class="v122-handle-zone"><div class="v122-handle rounded-full mx-auto"></div></div>
           <div id="v122TabRow" class="grid grid-cols-3 gap-1">
             <button id="tabBtnBooking" type="button" class="font-bold bg-slate-950 text-white transition whitespace-nowrap">🚕 Поїздка</button>
             <button id="tabBtnPlaces" type="button" class="font-bold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap">🏘️ Місця</button>
@@ -531,16 +556,15 @@
             </div>
           </div>
           <div id="v124RouteStrip" class="rounded-2xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 space-y-1 text-[12px]">
-            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="document.getElementById('btnMapPickFrom')?.click()">
-              <span class="w-4 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-black flex items-center justify-center shrink-0">А</span>
-              <span id="v124FromLabel" class="font-bold text-slate-800 truncate flex-1">Визначаємо точку А...</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-4 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-black flex items-center justify-center shrink-0 cursor-pointer" onclick="document.getElementById('btnMapPickFrom')?.click()">А</span>
+              <input id="v125InputFrom" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Звідки (точка А)..." class="w-full bg-transparent outline-none font-bold text-slate-900 placeholder:text-slate-400 truncate [&::-webkit-search-cancel-button]:hidden" />
+              <button id="v125ClearFromBtn" type="button" onclick="window.v124ClearTarget && window.v124ClearTarget('from')" title="Очистити А" class="hidden w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-black flex items-center justify-center shrink-0">✕</button>
             </div>
             <div class="h-px bg-slate-200/80"></div>
             <div class="flex items-center gap-2 min-w-0">
-              <div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" onclick="document.getElementById('btnMapPickTo')?.click()">
-                <span class="w-4 h-4 rounded-full bg-slate-900 text-white text-[9px] font-black flex items-center justify-center shrink-0">Б</span>
-                <span id="v124ToLabel" class="font-bold text-slate-500 truncate flex-1">Перетягни карту або тапни Б</span>
-              </div>
+              <span class="w-4 h-4 rounded-full bg-slate-900 text-white text-[9px] font-black flex items-center justify-center shrink-0 cursor-pointer" onclick="document.getElementById('btnMapPickTo')?.click()">Б</span>
+              <input id="v125InputTo" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Куди (вулиця, заклад, село)..." class="w-full bg-transparent outline-none font-bold text-slate-900 placeholder:text-slate-400 truncate [&::-webkit-search-cancel-button]:hidden" />
               <button id="v124ClearToBtn" type="button" onclick="window.v124ClearTarget && window.v124ClearTarget('to')" title="Очистити Б" class="hidden w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-black flex items-center justify-center shrink-0">✕</button>
             </div>
           </div>
@@ -3147,6 +3171,228 @@
         }
       };
       setInterval(window.v124SyncStrip, 350);
+
+      // ===== v125: Swipeable Bottom Sheet + Inline A/B Search + Auto-Confirm Center Pin =====
+      (function() {
+        const swipeEl = document.getElementById('v125SwipeZone');
+        const sheetEl = document.getElementById('paxBottomSheet');
+        const sheetBox = document.getElementById('paxSheetContainer');
+        const panel = document.getElementById('v125SearchPanel');
+        const inpA = document.getElementById('v125InputFrom');
+        const inpB = document.getElementById('v125InputTo');
+        const clrA = document.getElementById('v125ClearFromBtn');
+        const clrB = document.getElementById('v124ClearToBtn');
+        if (!inpA || !inpB || !panel) return;
+
+        // (a) Swipe up/down on sheet handle & compact header
+        let _sy = null, _sMoved = false;
+        const onStart = (y) => { _sy = y; _sMoved = false; };
+        const onMove = (y) => {
+          if (_sy === null) return;
+          const dy = y - _sy;
+          if (Math.abs(dy) > 10) _sMoved = true;
+        };
+        const onEnd = (y) => {
+          if (_sy === null) return;
+          const dy = y - _sy;
+          _sy = null;
+          if (dy < -32) { setSheetMinimized(false); if (window.paxHaptic) window.paxHaptic(10); }
+          else if (dy > 32) { setSheetMinimized(true); panel.classList.add('hidden'); if (window.paxHaptic) window.paxHaptic(10); }
+        };
+        if (swipeEl) {
+          swipeEl.addEventListener('touchstart', e => onStart(e.touches[0].clientY), { passive: true });
+          swipeEl.addEventListener('touchmove', e => onMove(e.touches[0].clientY), { passive: true });
+          swipeEl.addEventListener('touchend', e => onEnd((e.changedTouches[0] || {}).clientY ?? _sy), { passive: true });
+          swipeEl.addEventListener('click', () => { if (!_sMoved) setSheetMinimized(!window.__sheetMinimized); });
+        }
+        // Also allow gentle swipe on the whole sheet header when minimized
+        const headEl = sheetEl && sheetEl.querySelector('.v122-sheet-head');
+        if (headEl) {
+          headEl.addEventListener('touchstart', e => {
+            if (e.target.closest('input,button')) return;
+            onStart(e.touches[0].clientY);
+          }, { passive: true });
+          headEl.addEventListener('touchend', e => {
+            if (_sy === null) return;
+            onEnd((e.changedTouches[0] || {}).clientY ?? _sy);
+          }, { passive: true });
+        }
+
+        // (b) Auto-confirm center pin when user taps "Замовити таксі" without tapping the top pill first
+        const submitBtn = document.getElementById('btnSubmitOrder');
+        if (submitBtn) {
+          submitBtn.addEventListener('click', (ev) => {
+            const cPinEl = document.getElementById('boltCenterPin');
+            const needTo = !state.paxTo && state.paxPinTarget !== 'from';
+            const needFrom = !state.paxFrom && state.paxPinTarget === 'from';
+            if ((needTo || needFrom) && cPinEl && !cPinEl.classList.contains('hidden') && paxMap) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              const c = paxMap.getCenter();
+              if (typeof pickMapPoint === 'function') {
+                pickMapPoint(c.lat, c.lng);
+                if (typeof showToast === 'function') showToast('Точку підтверджено — оберіть оплату і замовляйте!');
+              }
+            }
+          }, true);
+        }
+
+        // (c) Override v124SyncStrip to sync inline inputs without overwriting while typing
+        const origClear = window.v124ClearTarget;
+        window.v124ClearTarget = (which) => {
+          panel.classList.add('hidden');
+          if (which === 'to') { inpB.value = ''; state.paxPinTarget = 'to'; }
+          else { inpA.value = ''; state.paxPinTarget = 'from'; }
+          if (typeof origClear === 'function') origClear(which);
+          setTimeout(() => (which === 'to' ? inpB : inpA).focus(), 40);
+        };
+
+        window.v124SyncStrip = () => {
+          if (document.activeElement !== inpA) {
+            if (state.paxFrom && state.paxFrom.name) inpA.value = state.paxFrom.name;
+            else if (state.paxPinTarget === 'from' && typeof _v124PinAddr !== 'undefined' && _v124PinAddr) inpA.value = _v124PinAddr;
+            else if (!inpA.value) inpA.value = '';
+          }
+          if (document.activeElement !== inpB) {
+            if (state.paxTo && state.paxTo.name) inpB.value = state.paxTo.name;
+            else if (state.paxPinTarget !== 'from' && typeof _v124PinAddr !== 'undefined' && _v124PinAddr) inpB.value = _v124PinAddr;
+          }
+          if (clrA) clrA.classList.toggle('hidden', !(inpA.value.trim().length > 0 || (state.paxFrom && state.paxFrom.name)));
+          if (clrB) clrB.classList.toggle('hidden', !(inpB.value.trim().length > 0 || (state.paxTo && state.paxTo.name)));
+        };
+
+        // Live inline search engine (Local PLACES + POI-first OpenStreetMap Nominatim)
+        let _activeField = 'to';
+        let _sDeb = null;
+        let _sAbort = null;
+        let _sSeq = 0;
+
+        const posPanel = () => {
+          const rect = (sheetBox || sheetEl).getBoundingClientRect();
+          panel.style.bottom = Math.max(120, Math.round(window.innerHeight - rect.top + 8)) + 'px';
+        };
+        const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        const applyPicked = (item) => {
+          if (!item) return;
+          panel.classList.add('hidden');
+          const pt = { id: 'srch_' + Date.now(), name: item.name, address: item.sub || 'Гощанська громада', lat: item.lat, lng: item.lng, isLocal: haversineKm(item.lat, item.lng, 50.59867, 26.67517) <= 2.15 };
+          if (_activeField === 'from') {
+            state.paxFrom = pt;
+            inpA.value = item.name;
+            inpA.blur();
+            if (!state.paxTo) state.paxPinTarget = 'to';
+          } else {
+            state.paxTo = pt;
+            inpB.value = item.name;
+            inpB.blur();
+          }
+          if (window.paxHaptic) window.paxHaptic(12);
+          if (paxMap) paxMap.setView([item.lat, item.lng], item.zoom || 16, { animate: true });
+          if (typeof fetchOsrmRoute === 'function') fetchOsrmRoute();
+          if (typeof renderUI === 'function') renderUI(false);
+          window.v124SyncStrip();
+        };
+
+        const renderList = (items, opts = {}) => {
+          posPanel();
+          const rows = [];
+          if (opts.loading) rows.push('<div class="px-3.5 py-2 text-[11.5px] font-bold text-slate-500 border-b border-slate-100">🔎 Шукаємо адресу...</div>');
+          items.forEach((p, i) => {
+            const ic = p.isPoi ? '🏪' : (p.isOsm ? '🗺️' : '📍');
+            rows.push(`<button type="button" data-i="${i}" class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 active:bg-emerald-100 border-b border-slate-100 last:border-b-0 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[13px] font-bold text-slate-900 truncate">${ic} ${esc(p.name)}</div>
+                <div class="text-[10.5px] text-slate-500 truncate">${esc(p.sub || '')}</div>
+              </div>
+              ${p.fixed ? `<span class="text-[11px] font-extrabold text-emerald-700 shrink-0">${p.fixed} ₴</span>` : ''}
+            </button>`);
+          });
+          if (!items.length && !opts.loading) {
+            rows.push(`<div class="px-3.5 py-3 text-[12px] font-semibold text-slate-500 text-center">Нічого не знайдено</div>`);
+          }
+          panel.innerHTML = rows.join('');
+          panel.classList.remove('hidden');
+          panel.querySelectorAll('button[data-i]').forEach(b => {
+            b.addEventListener('click', () => applyPicked(items[Number(b.dataset.i)]));
+          });
+        };
+
+        const runSearch = async (rawQ) => {
+          const q = (rawQ || '').trim();
+          const ql = q.toLowerCase();
+          const allLocal = (typeof PLACES !== 'undefined' && Array.isArray(PLACES)) ? PLACES : [];
+          const localHits = (ql
+            ? allLocal.filter(p => (p.name || '').toLowerCase().includes(ql) || (p.address || '').toLowerCase().includes(ql))
+            : allLocal.slice(0, 7)
+          ).slice(0, 8).map(p => ({
+            name: p.name, sub: p.address || '', lat: p.lat, lng: p.lng,
+            fixed: (state.driverConfig && state.driverConfig.fixedVillageFares && state.driverConfig.fixedVillageFares[p.id]) || 0,
+            isPoi: false, isOsm: false, zoom: 16
+          }));
+
+          if (_sAbort) { try { _sAbort.abort(); } catch (e) {} _sAbort = null; }
+          const seq = ++_sSeq;
+          if (q.length < 2) { renderList(localHits, { loading: false }); return; }
+          renderList(localHits, { loading: true });
+
+          _sAbort = new AbortController();
+          try {
+            const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&limit=7&countrycodes=ua&viewbox=26.15,50.85,27.15,50.30&accept-language=uk&q=${encodeURIComponent(q)}`;
+            const res = await fetch(url, { signal: _sAbort.signal });
+            if (!res.ok || seq !== _sSeq) return;
+            const data = await res.json();
+            if (seq !== _sSeq) return;
+            const osmHits = (Array.isArray(data) ? data : []).map(d => {
+              const lat = parseFloat(d.lat), lng = parseFloat(d.lon);
+              if (!lat || !lng || haversineKm(lat, lng, 50.59867, 26.67517) > 65) return null;
+              const a = d.address || {};
+              const road = a.road || a.pedestrian || a.residential || '';
+              const house = a.house_number || '';
+              const loc = a.village || a.town || a.city || a.hamlet || '';
+              const poiRaw = (d.namedetails && (d.namedetails['name:uk'] || d.namedetails.name)) || d.name || a.shop || a.amenity || a.office || a.tourism || a.healthcare || a.leisure || a.craft || '';
+              const isPoi = Boolean(poiRaw) && poiRaw !== road && poiRaw !== loc && d.category !== 'highway' && d.category !== 'boundary' && d.category !== 'place';
+              const main = isPoi ? poiRaw : (road ? `${road}${house ? ' ' + house : ''}` : ((d.display_name || '').split(',')[0].trim() || q));
+              const sub = isPoi ? [road ? `${road}${house ? ' ' + house : ''}` : '', loc].filter(Boolean).join(', ') : [loc, a.county || ''].filter(Boolean).join(', ');
+              return { name: main, sub, lat, lng, fixed: 0, isOsm: true, isPoi, zoom: isPoi || house ? 17 : 16 };
+            }).filter(Boolean);
+
+            const seen = new Set(localHits.map(x => x.name.toLowerCase()));
+            const merged = [...localHits];
+            for (const o of osmHits) {
+              const k = o.name.toLowerCase();
+              if (!seen.has(k)) { seen.add(k); merged.push(o); }
+            }
+            renderList(merged, { loading: false });
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+            renderList(localHits, { loading: false });
+          }
+        };
+
+        const bindInput = (el, field) => {
+          el.addEventListener('focus', () => {
+            _activeField = field;
+            state.paxPinTarget = field;
+            runSearch('');
+          });
+          el.addEventListener('input', e => {
+            _activeField = field;
+            window.v124SyncStrip();
+            clearTimeout(_sDeb);
+            _sDeb = setTimeout(() => runSearch(e.target.value), 260);
+          });
+        };
+        bindInput(inpA, 'from');
+        bindInput(inpB, 'to');
+        document.addEventListener('click', e => {
+          if (!panel.contains(e.target) && e.target !== inpA && e.target !== inpB && !e.target.closest('#v125ClearFromBtn') && !e.target.closest('#v124ClearToBtn')) {
+            panel.classList.add('hidden');
+          }
+        });
+        window.addEventListener('resize', () => { if (!panel.classList.contains('hidden')) posPanel(); });
+      })();
+
       paxMap.on('moveend', () => {
         const cPinEl = document.getElementById('boltCenterPin');
         if (!cPinEl || cPinEl.classList.contains('hidden')) return;
@@ -4520,5 +4766,7 @@
       }
     })();
   </script>
+
+  <div id="v125SearchPanel" class="hidden"></div>
 </body>
 </html>
