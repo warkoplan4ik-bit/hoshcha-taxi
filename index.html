@@ -2090,18 +2090,49 @@
 
     async function reverseGeocodeName(lat, lng) {
       const nearest = findNearestPlace(lat, lng);
-      if (nearest.distKm <= 0.18) return { name: nearest.place.name, address: nearest.place.address };
+      if (nearest.distKm <= 0.12) return { name: nearest.place.name, address: nearest.place.address };
+      // v118: Google Geocoder priority when googleMapsKey is configured
+      try {
+        if (state && state.driverConfig && state.driverConfig.googleMapsKey && typeof ensurePaxGoogleMapsSdk === 'function') {
+          const ok = await ensurePaxGoogleMapsSdk(state.driverConfig.googleMapsKey);
+          if (ok && window.google && google.maps && google.maps.Geocoder) {
+            const gRes = await new Promise(resolve => {
+              new google.maps.Geocoder().geocode({ location: { lat, lng }, language: 'uk' }, (results, status) => {
+                if (status === 'OK' && results && results.length) resolve(results[0]);
+                else resolve(null);
+              });
+            });
+            if (gRes && gRes.formatted_address) {
+              const cleanAddr = gRes.formatted_address.replace(/,\s*Україна$/i, '').replace(/,\s*\d{5}$/, '').trim();
+              const ac = gRes.address_components || [];
+              const locObj = ac.find(c => c.types && (c.types.includes('locality') || c.types.includes('sublocality')));
+              const poiObj = ac.find(c => c.types && (c.types.includes('point_of_interest') || c.types.includes('establishment')));
+              const routeObj = ac.find(c => c.types && c.types.includes('route'));
+              const numObj = ac.find(c => c.types && c.types.includes('street_number'));
+              const shortStreet = routeObj ? `${routeObj.short_name}${numObj ? ' ' + numObj.short_name : ''}` : '';
+              const label = poiObj ? (shortStreet ? `${poiObj.short_name} (${shortStreet})` : poiObj.short_name) : (shortStreet || cleanAddr.split(',').slice(0, 2).join(', '));
+              return { name: label, address: 'Рівненська область', settlement: locObj ? locObj.long_name : '' };
+            }
+          }
+        }
+      } catch (e) {}
       try {
         const rctrl = new AbortController();
-        const rtm = setTimeout(() => rctrl.abort(), 1800);
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=uk&zoom=18`, { signal: rctrl.signal });
+        const rtm = setTimeout(() => rctrl.abort(), 2000);
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=uk&zoom=18&addressdetails=1&namedetails=1`, { signal: rctrl.signal });
         clearTimeout(rtm);
         const data = await res.json();
         const a = data && data.address ? data.address : null;
         if (a) {
           const street = a.road || a.pedestrian || a.residential || a.path || '';
-          const house = a.house_number ? `, ${a.house_number}` : '';
+          const house = a.house_number ? ` ${a.house_number}` : '';
           const settlement = a.village || a.town || a.hamlet || a.city || a.suburb || '';
+          const poiRaw = (data.namedetails && (data.namedetails['name:uk'] || data.namedetails.name)) || data.name || a.shop || a.amenity || a.office || a.tourism || a.healthcare || a.leisure || a.craft || '';
+          const isPoi = Boolean(poiRaw) && poiRaw !== street && poiRaw !== settlement && data.category !== 'highway' && data.category !== 'boundary' && data.category !== 'place';
+          if (isPoi) {
+            const name = street ? `${poiRaw} (${street}${house})` : poiRaw;
+            return { name, address: [settlement, a.county || 'Рівненська область'].filter(Boolean).join(', '), settlement };
+          }
           const parts = [];
           if (street) parts.push(street + house);
           if (settlement) parts.push(settlement);
@@ -2115,6 +2146,7 @@
     }
 
     async function pickMapPoint(lat, lng) {
+      if (window.paxHaptic) window.paxHaptic(12);
       const target = state.paxPinTarget;
       const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 1.75;
       const tempId = 'map_' + Date.now();
@@ -2635,8 +2667,9 @@
             const st = [a.road, a.house_number].filter(Boolean).join(', ');
             const loc = a.village || a.town || a.city || a.hamlet || '';
             const parts = (d.display_name || '').split(',').map(x => x.trim());
-            const poiClean = poi && !st.includes(poi) && poi !== loc ? poi : '';
-            const name = [poiClean, st, loc].filter(Boolean).join(', ') || parts.slice(0, 2).join(', ') || q;
+            const poiRaw = poi || a.shop || a.amenity || a.office || a.tourism || a.healthcare || a.leisure || a.craft || '';
+            const poiClean = poiRaw && !st.includes(poiRaw) && poiRaw !== loc && d.category !== 'highway' && d.category !== 'boundary' ? poiRaw : '';
+            const name = poiClean ? (st ? `${poiClean} (${st})` : poiClean) : ([st, loc].filter(Boolean).join(', ') || parts.slice(0, 2).join(', ') || q);
             return {
               id: 'geo_' + Date.now() + '_' + i,
               name,
@@ -2723,7 +2756,7 @@
       });
     };
     function initMap() {
-      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
+      paxMap = L.map('passengerMap', { preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, rotate: true, touchRotate: true, rotateControl: { closeOnZeroBearing: true, position: 'topleft' } }).setView([50.59867, 26.67517], 16);
       setTimeout(() => paxMap && paxMap.invalidateSize(true), 120);
       if (window.ResizeObserver) {
         const tbEl = document.getElementById('tabBooking');
@@ -2733,8 +2766,19 @@
         new ResizeObserver(() => paxMap && paxMap.invalidateSize(false)).observe(document.getElementById('paxMapWrapper'));
       }
       let paxTileFallback = 0;
-      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: true }).addTo(paxMap);
-      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, crossOrigin: true });
+      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: true, keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: false }).addTo(paxMap);
+      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, crossOrigin: true, keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: false });
+      // v118: gentle haptic ticks when rotating the map
+      window.paxHaptic = (ms = 10) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+      let _lastRotStep = 0;
+      paxMap.on('rotate', () => {
+        try {
+          if (typeof paxMap.getBearing !== 'function') return;
+          const b = Math.round(((paxMap.getBearing() % 360) + 360) % 360);
+          const step = Math.round(b / 15);
+          if (step !== _lastRotStep) { _lastRotStep = step; window.paxHaptic(b < 4 || b > 356 ? 14 : 5); }
+        } catch (e) {}
+      });
       paxTile.on('tileerror', () => {
         if (!isSat && paxTileFallback === 0) {
           paxTileFallback = 1;
