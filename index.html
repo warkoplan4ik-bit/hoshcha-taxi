@@ -180,13 +180,7 @@
           </div>
         </div>
 
-        <!-- Bolt-style Center Pin -->
-        <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-[400]">
-          <div id="boltCenterPin" class="-mt-14 flex flex-col items-center">
-            <div id="boltCenterBadge" class="w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-extrabold text-sm border-2 border-white shadow-lg flex items-center justify-center">Б</div>
-            <div class="w-1 h-3 bg-slate-900 rounded-b-full shadow"></div>
-          </div>
-        </div>
+        <!-- Center pin removed in v129: user places point directly by tapping map -->
 
         <!-- Floating GPS Button -->
         <button id="btnMapFloatingGps" type="button" title="Моя геопозиція" class="absolute top-14 right-2.5 z-[400] w-10 h-10 rounded-full bg-white/95 hover:bg-white border border-slate-200 shadow-lg flex items-center justify-center text-slate-800 transition">
@@ -194,10 +188,10 @@
         </button>
 
         <!-- Bolt-style Confirm Center Pin Button (when picking point & sheet minimized) -->
-        <div id="confirmCenterWrap" class="hidden absolute top-14 left-14 right-14 z-[400]">
-          <button id="btnConfirmCenterPin" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-950/90 hover:bg-slate-900 text-white font-bold text-xs shadow-xl backdrop-blur-sm border border-white/10 transition">
-            📍 Підтвердити точку Б
-          </button>
+        <div id="confirmCenterWrap" class="hidden pointer-events-none absolute top-14 left-14 right-14 z-[400]">
+          <div id="btnConfirmCenterPin" class="w-full py-2 px-3 rounded-xl bg-slate-950/90 text-white font-bold text-xs shadow-xl backdrop-blur-sm border border-white/10 text-center">
+            📍 Оберіть точку Б на мапі
+          </div>
         </div>
       </div>
 
@@ -1924,6 +1918,17 @@
           });
           if (res.ok) {
             fbOk = true;
+            if (order.pushSubscription || order.pushApiUrl) {
+              fetch(`${activeFirebaseUrl}/hoshcha_taxi/orderStatuses/${order.id}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  pushSubscription: order.pushSubscription || null,
+                  pushApiUrl: order.pushApiUrl || '',
+                  updatedAt: Date.now()
+                })
+              }).catch(() => {});
+            }
           } else {
             showToast('Помилка відправки замовлення (спробуйте ще раз)', 'error');
           }
@@ -2180,13 +2185,15 @@
       return { name: label, address: nearest.place.address };
     }
 
-    async function pickMapPoint(lat, lng) {
-      const target = state.paxPinTarget;
+    async function pickMapPoint(lat, lng, forcedTarget) {
+      if (state.myOrder) return; // Lock A/B points while an order is active (v130)
+      const target = forcedTarget || state.paxPinTarget;
       const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 1.75;
       const tempId = 'map_' + Date.now();
       const pt = { id: tempId, name: 'Визначаємо адресу...', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', lat, lng, isLocal: isInHoshcha, _resolving: true };
-      if (target === 'from') { state.paxFrom = pt; state.paxPinTarget = 'to'; }
+      if (target === 'from') { state.paxFrom = pt; if (!state.paxTo) state.paxPinTarget = 'to'; }
       else { state.paxTo = pt; }
+      triggerPaxVibration(18); try { unlockPaxAudio(); playPaxSound('tap'); } catch (e) {}
       fetchOsrmRoute();
       renderUI(false);
       const res = await reverseGeocodeName(lat, lng);
@@ -2204,9 +2211,7 @@
       }
       renderUI(false);
       showToast(`${target === 'from' ? 'Точка А' : 'Точка Б'}: ${res.name}`);
-      if (target === 'to' && state.paxFrom && typeof setSheetMinimized === 'function') {
-        setTimeout(() => setSheetMinimized(false), 550);
-      }
+      // Keep sheet state as user left it so adjusting pin stays smooth (v127)
     }
 
     let searchCandidates = { from: [], to: [] };
@@ -2565,6 +2570,8 @@
     }
 
     window.pickSuggestion = function(target, idx) {
+      if (state.myOrder) return;
+      triggerPaxVibration(18); try { unlockPaxAudio(); playPaxSound('tap'); } catch (e) {}
       const item = searchCandidates[target] && searchCandidates[target][idx];
       if (!item) return;
       saveRecentPlace(item);
@@ -2878,7 +2885,19 @@
         dot.bindTooltip(p.name, { direction: 'top', offset: [0, -4] });
       });
       paxLayer = L.layerGroup().addTo(paxMap);
-      paxMap.on('click', (e) => pickMapPoint(e.latlng.lat, e.latlng.lng));
+      paxMap.on('movestart', () => {
+        const badge = document.getElementById('boltCenterBadge');
+        if (badge) badge.style.transform = 'translateY(-6px) scale(1.06)';
+      });
+      paxMap.on('moveend', () => {
+        const badge = document.getElementById('boltCenterBadge');
+        if (badge) badge.style.transform = '';
+      });
+      paxMap.on('click', (e) => {
+        if (state.myOrder) return;
+        // Always let finger tap move the currently selected A/B marker directly (v128)
+        pickMapPoint(e.latlng.lat, e.latlng.lng);
+      });
     }
 
     let lastMapSig = '';
@@ -2905,11 +2924,14 @@
         L.marker([state.driverConfig.driverPos.lat, state.driverConfig.driverPos.lng], { icon: createPinIcon('🚕', 'pin-car') })
           .bindPopup(`<b>${state.driverConfig.driverName}</b><br>${state.driverConfig.carModel}`).addTo(paxLayer);
       }
+      const canDragPins = !state.myOrder;
       if (state.paxFrom) {
-        L.marker([state.paxFrom.lat, state.paxFrom.lng], { icon: createPinIcon('А', 'pin-from') }).bindPopup(`<b>Звідки:</b> ${state.paxFrom.name}`).addTo(paxLayer);
+        const mA = L.marker([state.paxFrom.lat, state.paxFrom.lng], { icon: createPinIcon('А', 'pin-from'), draggable: canDragPins }).bindPopup(`<b>Звідки:</b> ${state.paxFrom.name}`).addTo(paxLayer);
+        if (canDragPins) mA.on('dragend', (ev) => { const ll = ev.target.getLatLng(); pickMapPoint(ll.lat, ll.lng, 'from'); });
       }
       if (state.paxFrom && state.paxTo) {
-        L.marker([state.paxTo.lat, state.paxTo.lng], { icon: createPinIcon('Б', 'pin-to') }).bindPopup(`<b>Куди:</b> ${state.paxTo.name}`).addTo(paxLayer);
+        const mB = L.marker([state.paxTo.lat, state.paxTo.lng], { icon: createPinIcon('Б', 'pin-to'), draggable: canDragPins }).bindPopup(`<b>Куди:</b> ${state.paxTo.name}`).addTo(paxLayer);
+        if (canDragPins) mB.on('dragend', (ev) => { const ll = ev.target.getLatLng(); pickMapPoint(ll.lat, ll.lng, 'to'); });
       }
       if (state.paxFrom && state.paxTo) {
 
@@ -3035,14 +3057,9 @@
       const cBadge = document.getElementById('boltCenterBadge');
       const cBtn = document.getElementById('btnConfirmCenterPin');
       const targetAlreadySet = isFrom ? Boolean(state.paxFrom) : Boolean(state.paxTo);
-      if (cPin && cBadge && cBtn) {
-        cPin.classList.toggle('hidden', targetAlreadySet);
-        cBtn.parentElement.classList.toggle('hidden', targetAlreadySet);
-        cBadge.textContent = isFrom ? 'А' : 'Б';
-        cBadge.className = isFrom
-          ? 'w-9 h-9 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm border-2 border-white shadow-lg flex items-center justify-center'
-          : 'w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-extrabold text-sm border-2 border-white shadow-lg flex items-center justify-center';
-        cBtn.textContent = isFrom ? '📍 Підтвердити точку А' : '📍 Підтвердити точку Б';
+      if (cBtn) {
+        cBtn.parentElement.classList.toggle('hidden', targetAlreadySet || Boolean(state.myOrder));
+        cBtn.textContent = isFrom ? '📍 Оберіть точку А на мапі' : '📍 Оберіть точку Б на мапі';
       }
 
       const homeRow = document.getElementById('homeQuickChipRow');
@@ -3511,6 +3528,8 @@
     };
 
     window.selectHomePlace = function() {
+      if (state.myOrder) return;
+      triggerPaxVibration(18); try { unlockPaxAudio(); playPaxSound('tap'); } catch (e) {}
       if (!state.homePlace) return;
       if (state.paxPinTarget === 'from') { state.paxFrom = { ...state.homePlace }; state.paxPinTarget = 'to'; }
       else { state.paxTo = { ...state.homePlace }; }
@@ -3655,12 +3674,7 @@
 
       document.getElementById('btnPaxGps').addEventListener('click', requestIosSafeGps);
       document.getElementById('btnMapFloatingGps').addEventListener('click', requestIosSafeGps);
-      document.getElementById('btnConfirmCenterPin').addEventListener('click', () => {
-        if (!paxMap) return;
-        const c = paxMap.getCenter();
-        pickMapPoint(c.lat, c.lng);
-        if (window.__paxExpanded) setPaxExpanded(false);
-      });
+      // Hint banner is non-interactive in v129; user taps directly on the map
 
       document.getElementById('btnPinModeFrom').addEventListener('click', () => { state.paxPinTarget = 'from'; renderUI(false); setSheetMinimized(true); });
       document.getElementById('btnPinModeTo').addEventListener('click', () => { state.paxPinTarget = 'to'; renderUI(false); setSheetMinimized(true); });
