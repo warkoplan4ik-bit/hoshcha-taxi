@@ -3191,6 +3191,21 @@
         }
         document.getElementById('paxGoogleMapsLink').href = gmapsDirUrl(state.paxFrom, state.paxTo);
         document.getElementById('paxWazeLink').href = wazeNavUrl(state.paxTo);
+      } else if (state.myOrder) {
+        const _mo = state.myOrder;
+        const _kmTxt = _mo.distanceKm ? ` • ~${_mo.distanceKm} км` : '';
+        const _st = _mo.status || 'pending';
+        const _stLine = {
+          pending: `⏳ Очікуємо водія${_kmTxt}`,
+          pending_busy: `⏳ Водій закінчує попередню поїздку${_kmTxt}`,
+          accepted: `🚗 Водій їде до вас${_kmTxt}`,
+          arrived: `📍 Водій на місці — виходьте`,
+          in_progress: `🛣️ Поїздка триває${_kmTxt}`,
+          completed: `✅ Поїздку завершено${_kmTxt}`,
+          declined: `❌ Замовлення відхилено`,
+          expired: `⏱️ Час очікування вийшов`
+        }[_st] || `🚕 Активне замовлення${_kmTxt}`;
+        document.getElementById('paxRouteStats').textContent = _stLine;
       } else {
         document.getElementById('paxRouteStats').textContent = state.paxFrom ? 'Оберіть точку Б на мапі або кнопкою нижче' : 'Оберіть на мапі або натисніть нижче';
         document.getElementById('paxTariffTypeBadge').textContent = `від ${state.driverConfig.minFare} ₴`;
@@ -3202,6 +3217,19 @@
       const tracker = document.getElementById('paxOrderTracker');
       if (state.myOrder) {
         const o = state.myOrder;
+        const _kmTxtAct = o.distanceKm ? ` • ~${o.distanceKm} км` : '';
+        const _actStatusLine = {
+          pending: `⏳ Очікуємо водія${_kmTxtAct}`,
+          pending_busy: `⏳ Водій закінчує попередню поїздку${_kmTxtAct}`,
+          accepted: `🚗 Водій їде до вас${_kmTxtAct}`,
+          arrived: `📍 Водій на місці — виходьте`,
+          in_progress: `🛣️ Поїздка триває${_kmTxtAct}`,
+          completed: `✅ Поїздку завершено${_kmTxtAct}`,
+          declined: `❌ Замовлення відхилено`,
+          expired: `⏱️ Час очікування вийшов`
+        }[o.status || 'pending'] || `🚕 Активне замовлення${_kmTxtAct}`;
+        const _rsElAct = document.getElementById('paxRouteStats');
+        if (_rsElAct) _rsElAct.textContent = _actStatusLine;
         const fromObj = o.from || { name: o.fromName || '', lat: 50.59867, lng: 26.67517 };
         const toObj = o.to || { name: o.toName || '', lat: 50.59867, lng: 26.67517 };
         const cleanTel = (state.driverConfig.driverPhone || '').replace(/\s+/g, '');
