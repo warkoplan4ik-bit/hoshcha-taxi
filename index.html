@@ -3077,8 +3077,13 @@
 
       if (state.paxTo) {
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
-        document.getElementById('paxRouteStats').textContent = (m.pickupFee > 0 ? `Подача +${m.pickupFee} ₴` : '') + (m.fixedApplied ? `${m.pickupFee > 0 ? ' • ' : ''}📍 ${m.fixedVillageName}` : (m.badRoadApplied ? `${m.pickupFee > 0 ? ' • ' : ''}${/^[🟡🔴🚧]/u.test(m.badRoadReason) ? m.badRoadReason.replace(/^([🟡🔴🚧])\s*/u, '$1 погана дорога ') : '🚧 погана дорога'} (+${m.badRoadSurcharge} ₴)` : '')) || `~${m.roadKm} км • ~${m.etaMin} хв`;
-        document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.badRoadApplied && !m.fixedApplied ? ` • 🚧 +${m.badRoadSurcharge} ₴` : '') + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
+        const _brText = m.badRoadApplied ? `${/^[🟡🔴🚧]/u.test(m.badRoadReason) ? m.badRoadReason.replace(/^([🟡🔴🚧])\s*/u, '$1 погана дорога ') : '🚧 погана дорога'} (+${m.badRoadSurcharge} ₴)` : '';
+        const _statParts = [];
+        if (m.pickupFee > 0) _statParts.push(`Подача +${m.pickupFee} ₴`);
+        if (m.fixedApplied) _statParts.push(`📍 ${m.fixedVillageName}`);
+        if (_brText) _statParts.push(_brText);
+        document.getElementById('paxRouteStats').textContent = _statParts.length ? _statParts.join(' • ') : `~${m.roadKm} км • ~${m.etaMin} хв`;
+        document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.badRoadApplied ? ` • 🚧 +${m.badRoadSurcharge} ₴` : '') + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
         document.getElementById('paxTotalPrice').textContent = `${m.price} ₴`;
         document.getElementById('paxGoogleMapsLink').href = gmapsDirUrl(state.paxFrom, state.paxTo);
         document.getElementById('paxWazeLink').href = wazeNavUrl(state.paxTo);
