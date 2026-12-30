@@ -1136,7 +1136,7 @@
         if (ownerF && (brSet.has(ownerF.id) || customIds.has(ownerF.id))) matchedPlace = ownerF.name;
         else if (ownerT && (brSet.has(ownerT.id) || customIds.has(ownerT.id))) matchedPlace = ownerT.name;
         const avgSpeed = (state.osrmMin && state.osrmMin > 0) ? (roadKm / (state.osrmMin / 60)) : 50;
-        const slowTriggered = (state.driverConfig.badRoadSlowSpeed !== false) && state.osrmMin !== null && roadKm >= 2.5 && avgSpeed < 27;
+        const slowTriggered = false; // v133: disabled avgSpeed < 27 false positives on good paved roads (rely on drawn badRoadPolygons & badRoadVillages)
         if (matchedPlace || slowTriggered) {
           const pct = Math.max(0, Number(state.driverConfig.badRoadPct ?? 25));
           const minFee = Math.max(0, Number(state.driverConfig.badRoadMinFee ?? 20));
