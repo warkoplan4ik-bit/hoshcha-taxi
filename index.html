@@ -1080,7 +1080,7 @@
         if (exp && !_isApproxOrHighway) {
           const dExp = haversineKm(pt.lat, pt.lng, exp.lat, exp.lng);
           // Only trust text label match when actually close to that village (v136)
-          if (dExp <= 1.5) return exp;
+          if (dExp <= 2.6) return exp; // Cover full length of villages like Franivka (west+east ends, v137)
         }
         if (_isApproxOrHighway) return null;
         // If OpenStreetMap explicitly named a DIFFERENT village not in our list,
