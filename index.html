@@ -66,10 +66,6 @@
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-400 to-amber-300 flex items-center justify-center text-slate-950 font-black text-base ring-2 ring-amber-300/40 shadow-md shadow-emerald-500/30 shrink-0">Г</div>
-        <div class="truncate">
-          <div class="font-bold text-sm sm:text-base leading-tight tracking-tight whitespace-nowrap">Гоща Таксі</div>
-          <div class="text-[11px] text-slate-400 truncate">смт Гоща та села • v3.0</div>
-        </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="btnQuickCallDriver" type="button" title="Телефон водія (швидкий дзвінок)" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm flex items-center gap-1">
@@ -203,6 +199,7 @@
             <span class="text-xs font-bold text-slate-600">Точка:</span>
             <button id="btnMapPickFrom" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300">А</button>
             <button id="btnMapPickTo" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-amber-500 text-slate-950 border-amber-500">Б</button>
+            <button id="btnMapEditAddr" type="button" onclick="resetRouteFromPicker()" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-slate-900 hover:bg-slate-800 text-white border-slate-900 flex items-center gap-1 shrink-0 active:scale-[0.98]"><span>✏️</span><span>Змінити</span></button>
           </div>
           <button id="btnFitRoute" type="button" onclick="fitFullRouteOnMap()" class="hidden px-2.5 py-1.5 rounded-2xl bg-slate-900/95 hover:bg-slate-800 text-white text-xs font-extrabold shadow-lg border border-white/15 pointer-events-auto shrink-0 flex items-center gap-1 transition">
             <span>🛣️</span><span>Маршрут</span>
@@ -278,11 +275,11 @@
           </div>
 
           <button id="btnOpenCustomAddress" type="button" onclick="openAddressSearchModal(!state.paxFrom ? 'from' : 'to')"
-            class="w-full py-3 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 shadow-md flex items-center justify-between gap-3 active:scale-[0.99] transition cursor-pointer">
+            class="hidden w-full py-3 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 shadow-md flex items-center justify-between gap-3 active:scale-[0.99] transition cursor-pointer">
             <div class="flex items-center gap-3 min-w-0 text-left">
               <span class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center text-base font-black shrink-0 shadow-sm">🔍</span>
               <div class="min-w-0">
-                <div class="text-[14px] font-extrabold text-white leading-tight">Вказати адресу поїздки</div>
+                <div class="text-[13px] font-extrabold text-white leading-tight">✏️ Змінити адресу (А / Б)</div>
                 <div class="text-[11px] font-medium text-emerald-300 truncate mt-0.5">Вулиця, будинок, село або заклад</div>
               </div>
             </div>
@@ -2218,7 +2215,7 @@
       triggerPaxVibration(18); try { unlockPaxAudio(); playPaxSound('tap'); } catch (e) {}
       fetchOsrmRoute();
       renderUI(false);
-      const res = await reverseGeocodeName(lat, lng);
+      const res = await Promise.race([reverseGeocodeName(lat, lng).catch(() => ({ name: isInHoshcha ? 'Точка в Гощі' : 'Точка на мапі', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', settlement: '' })), new Promise(r => setTimeout(() => r({ name: isInHoshcha ? 'Точка в Гощі' : 'Точка на мапі', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', settlement: '' }), 4500))]);
       const hasVillageInRes = /гоща/i.test(`${res.name} ${res.address}`) === false;
       if (target === 'from' && state.paxFrom && state.paxFrom.id === tempId) {
         state.paxFrom.name = res.name; state.paxFrom.address = res.address;
@@ -2448,6 +2445,43 @@
     };
 
     window.__modalSearchTarget = 'to';
+    window.resetRouteFromPicker = function() {
+      if (state.myOrder) return;
+      state.paxFrom = null;
+      state.paxTo = null;
+      state.paxPinTarget = 'from';
+      state.osrmRouteCoords = null;
+      state.osrmKm = null;
+      state.osrmMin = null;
+      state.routeAlternatives = [];
+      state.selectedRouteIdx = 0;
+      state.selectedBill = 0;
+      window.__routeReqId = (window.__routeReqId || 0) + 1;
+      window.__currentDistanceBlockedMsg = '';
+      window.__lastDistWarn = '';
+      const fi = document.getElementById('paxFromInput');
+      const ti = document.getElementById('paxToInput');
+      if (fi) fi.value = '';
+      if (ti) ti.value = '';
+      if (typeof closeSuggestions === 'function') {
+        closeSuggestions('from');
+        closeSuggestions('to');
+      }
+      document.querySelectorAll('.bill-btn').forEach(b => {
+        b.className = 'bill-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 transition';
+      });
+      if (typeof window.setPaymentMethod === 'function') {
+        window.setPaymentMethod('');
+      } else {
+        const ps = document.getElementById('paxPaymentSelect');
+        if (ps) ps.value = '';
+        renderUI(false);
+      }
+      if (typeof triggerPaxVibration === 'function') triggerPaxVibration(18);
+      if (typeof playPaxSound === 'function') playPaxSound('tap');
+      if (typeof showToast === 'function') showToast('Маршрут очищено — оберіть точки на мапі або нижче', 'info');
+    };
+
     window.openAddressSearchModal = function(target) {
       window.__modalSearchTarget = target || 'to';
       const m = document.getElementById('addressSearchModal');
@@ -2819,11 +2853,44 @@
     };
     function initMap() {
       paxMap = L.map('passengerMap', {
-        preferCanvas: true, zoomControl: true, tap: false, touchZoom: true,
+        preferCanvas: true, zoomControl: true, tap: false, touchZoom: true, minZoom: 10,
         zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 95, easeLinearity: 0.16, zoomAnimationThreshold: 8,
         inertia: true, inertiaDeceleration: 1700, inertiaMaxSpeed: 2200,
         rotate: true, touchRotate: true, shiftKeyRotate: true, bearing: 0, rotateControl: false
       }).setView([50.59867, 26.67517], 16);
+      // Very calm, heavy rotation damping (v144): prevents accidental spins while pinching to zoom
+      (function applySmoothRotateDamping() {
+        if (typeof paxMap.setBearing !== 'function' || typeof paxMap.getBearing !== 'function') return;
+        const origSetBearing = paxMap.setBearing.bind(paxMap);
+        let twoFinger = false;
+        const mapEl = paxMap.getContainer();
+        const shortestDelta = (from, to) => ((to - from + 540) % 360) - 180;
+        if (mapEl) {
+          mapEl.addEventListener('touchstart', (e) => { if (e.touches && e.touches.length >= 2) twoFinger = true; }, { passive: true });
+          mapEl.addEventListener('touchend', (e) => {
+            if (e.touches && e.touches.length < 2) {
+              twoFinger = false;
+              const b = paxMap.getBearing() || 0;
+              const norm = ((b % 360) + 360) % 360;
+              const off = norm > 180 ? 360 - norm : norm;
+              if (off > 0.2 && off < 12) {
+                window.__paxCompassResetting = true;
+                origSetBearing(0);
+                window.__paxCompassResetting = false;
+              }
+            }
+          }, { passive: true });
+        }
+        paxMap.setBearing = function(angle) {
+          if (window.__paxCompassResetting || !twoFinger) return origSetBearing(angle);
+          const cur = paxMap.getBearing() || 0;
+          const diff = shortestDelta(cur, Number(angle) || 0);
+          if (Math.abs(diff) < 1.2) return;
+          const step = Math.max(-2.5, Math.min(2.5, diff * 0.18));
+          return origSetBearing(cur + step);
+        };
+        window.__paxOrigSetBearing = origSetBearing;
+      })();
       (function wireSmoothPaxCompass() {
         const cBtn = document.getElementById('paxCompassBtn');
         const cNeedle = document.getElementById('paxCompassNeedle');
@@ -2876,8 +2943,8 @@
         new ResizeObserver(() => paxMap && paxMap.invalidateSize(false)).observe(document.getElementById('paxMapWrapper'));
       }
       let paxTileFallback = 0;
-      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: true }).addTo(paxMap);
-      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, crossOrigin: true });
+      paxTile = L.tileLayer(TILE_GMAPS, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Maps', maxZoom: 20, maxNativeZoom: 20, detectRetina: false, keepBuffer: 6, updateWhenIdle: false, updateWhenZooming: false }).addTo(paxMap);
+      paxSatLayer = L.tileLayer(TILE_GSAT, { subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google Satellite HD', maxZoom: 21, maxNativeZoom: 20, tileSize: 256, detectRetina: false, keepBuffer: 6, updateWhenIdle: false, updateWhenZooming: false });
       paxTile.on('tileerror', () => {
         if (!isSat && paxTileFallback === 0) {
           paxTileFallback = 1;
@@ -3125,7 +3192,7 @@
         document.getElementById('paxGoogleMapsLink').href = gmapsDirUrl(state.paxFrom, state.paxTo);
         document.getElementById('paxWazeLink').href = wazeNavUrl(state.paxTo);
       } else {
-        document.getElementById('paxRouteStats').textContent = state.paxFrom ? 'Тепер оберіть точку Б' : 'Вкажіть маршрут нижче';
+        document.getElementById('paxRouteStats').textContent = state.paxFrom ? 'Оберіть точку Б на мапі або кнопкою нижче' : 'Оберіть на мапі або натисніть нижче';
         document.getElementById('paxTariffTypeBadge').textContent = `від ${state.driverConfig.minFare} ₴`;
         document.getElementById('paxTotalPrice').textContent = `від ${state.driverConfig.minFare} ₴`;
         document.getElementById('paxGoogleMapsLink').href = 'https://www.google.com/maps';
@@ -3318,8 +3385,12 @@
           : 'w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/25');
         const noPaySelected = !document.getElementById('paxPaymentSelect').value;
         subBtn.textContent = distanceBlockedMsg
-          ? '⚠️ Недоступно (натисніть, щоб побачити причину)'
-          : (state.paxFrom && state.paxTo && noPaySelected ? '💳 ОБЕРІТЬ ОПЛАТУ' : 'ЗАМОВИТИ ТАКСІ');
+          ? '⚠️ Недоступно (натисніть для деталей)'
+          : (!state.paxTo
+              ? 'КУДИ ЇДЕМО?'
+              : (!state.paxFrom
+                  ? 'ЗВІДКИ ЗАБРАТИ?'
+                  : (noPaySelected ? 'ОБЕРІТЬ ОПЛАТУ' : 'ЗАМОВИТИ ТАКСІ')));
       }
       const miniTitle = document.getElementById('sheetMiniTitle');
       const miniSub = document.getElementById('sheetMiniSub');
@@ -3811,6 +3882,7 @@
           renderCardPaymentBox();
         });
       });
+      window.setPaymentMethod = setPaymentMethod;
       document.getElementById('btnPayCash').addEventListener('click', () => setPaymentMethod('Готівка'));
       document.getElementById('btnPayCard').addEventListener('click', () => setPaymentMethod('Переказ на картку'));
       document.getElementById('paxPaymentSelect').addEventListener('change', (e) => setPaymentMethod(e.target.value));
@@ -4152,6 +4224,10 @@
         }
         if (window.__currentDistanceBlockedMsg) {
           showToast(window.__currentDistanceBlockedMsg, 'error');
+          return;
+        }
+        if (!state.paxFrom || !state.paxTo) {
+          openAddressSearchModal(!state.paxFrom ? 'from' : 'to');
           return;
         }
         const myPhoneNorm = String(state.profile?.phone || '').replace(/\D/g, '');
