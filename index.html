@@ -519,6 +519,16 @@
           Зберегти та почати
         </button>
       </form>
+      <div id="paxPushStatusCard" class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-800">🔔 Сповіщення (Push)</span>
+          <span id="paxPushStatusText" class="text-[11px] font-bold text-slate-500">Перевірка...</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="window.enablePaxNotifications && window.enablePaxNotifications().then(()=>window.refreshPaxPushStatus && window.refreshPaxPushStatus())" class="py-2 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">🔔 Увімкнути</button>
+          <button type="button" onclick="window.testPaxPush && window.testPaxPush().then(()=>window.refreshPaxPushStatus && window.refreshPaxPushStatus())" class="py-2 px-2.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold transition">🧪 Тест Push</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1009,9 +1019,16 @@
       const extraPRate = Math.max(0, Number(state.driverConfig.extraPickupRate ?? 12));
       if (state.driverConfig.driverPos && from && extraPRate > 0) {
         pickupKm = Math.round(haversineKm(state.driverConfig.driverPos.lat, state.driverConfig.driverPos.lng, from.lat, from.lng) * 1.25 * 10) / 10;
-        const billablePickupKm = Math.max(0, pickupKm - freePKm);
+        const _fromInHoshcha = Boolean(from.isLocal || haversineKm(from.lat, from.lng, 50.59867, 26.67517) <= 2.15);
+        // Rural pickup rule (v139): when driving empty to a village outside Hoshcha, don't waive 3 free km
+        // and price empty dispatch at least at 65% of intercityRate (still 0 ₴ if driver is already nearby <= 1.5 km)
+        const _effFreeKm = (!_fromInHoshcha && pickupKm > 2.2) ? Math.min(freePKm, 1.5) : freePKm;
+        const _effRate = (!_fromInHoshcha && pickupKm > 2.2)
+          ? Math.max(extraPRate, Math.round(Number(state.driverConfig.intercityRate || 30) * 0.65))
+          : extraPRate;
+        const billablePickupKm = Math.max(0, pickupKm - _effFreeKm);
         if (billablePickupKm > 0.1) {
-          pickupFee = Math.round((billablePickupKm * extraPRate) / 5) * 5;
+          pickupFee = Math.round((billablePickupKm * _effRate) / 5) * 5;
         }
       }
       const isRoundTrip = Array.isArray(extras) && extras.includes('roundTrip');
@@ -2985,6 +3002,14 @@
       try { localStorage.setItem(PAX_PROFILE_KEY, JSON.stringify(state.profile)); } catch (e) {}
     }
 
+    window.refreshPaxPushStatus = function() {
+      const el = document.getElementById('paxPushStatusText');
+      if (!el) return;
+      if (typeof Notification === 'undefined') { el.textContent = 'Не підтримується'; el.className = 'text-[11px] font-bold text-amber-700'; return; }
+      if (Notification.permission === 'granted') { el.textContent = '✅ Дозволено'; el.className = 'text-[11px] font-bold text-emerald-700'; }
+      else if (Notification.permission === 'denied') { el.textContent = '⛔ Заблоковано'; el.className = 'text-[11px] font-bold text-red-600'; }
+      else { el.textContent = '⚪ Не увімкнено'; el.className = 'text-[11px] font-bold text-amber-700'; }
+    };
     function openProfileModal(canClose = true) {
       const modal = document.getElementById('paxProfileModal');
       const closeBtn = document.getElementById('btnCloseProfileModal');
