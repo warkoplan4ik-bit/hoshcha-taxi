@@ -1017,11 +1017,16 @@
       let pickupKm = 0, pickupFee = 0;
       const freePKm = Math.max(0, Number(state.driverConfig.freePickupKm ?? 3));
       const extraPRate = Math.max(0, Number(state.driverConfig.extraPickupRate ?? 12));
-      if (state.driverConfig.driverPos && from && extraPRate > 0) {
+      const _fromInHoshcha = from ? Boolean(from.isLocal || haversineKm(from.lat, from.lng, 50.59867, 26.67517) <= 2.15) : false;
+      const _toInHoshcha = to ? Boolean(to.isLocal || haversineKm(to.lat, to.lng, 50.59867, 26.67517) <= 2.15) : false;
+      const _driverInHoshcha = state.driverConfig.driverPos
+        ? (haversineKm(state.driverConfig.driverPos.lat, state.driverConfig.driverPos.lng, 50.59867, 26.67517) <= 2.5)
+        : false;
+      // Symmetric return rule (v140): driver in Hoshcha doing Village -> Hoshcha drives the exact same round trip
+      // as Hoshcha -> Village (just passenger on the return leg), so do NOT double-charge pickupFee when going back to Hoshcha.
+      const _isReturnToHoshcha = (!_fromInHoshcha && _toInHoshcha && _driverInHoshcha);
+      if (state.driverConfig.driverPos && from && extraPRate > 0 && !_isReturnToHoshcha) {
         pickupKm = Math.round(haversineKm(state.driverConfig.driverPos.lat, state.driverConfig.driverPos.lng, from.lat, from.lng) * 1.25 * 10) / 10;
-        const _fromInHoshcha = Boolean(from.isLocal || haversineKm(from.lat, from.lng, 50.59867, 26.67517) <= 2.15);
-        // Rural pickup rule (v139): when driving empty to a village outside Hoshcha, don't waive 3 free km
-        // and price empty dispatch at least at 65% of intercityRate (still 0 ₴ if driver is already nearby <= 1.5 km)
         const _effFreeKm = (!_fromInHoshcha && pickupKm > 2.2) ? Math.min(freePKm, 1.5) : freePKm;
         const _effRate = (!_fromInHoshcha && pickupKm > 2.2)
           ? Math.max(extraPRate, Math.round(Number(state.driverConfig.intercityRate || 30) * 0.65))
