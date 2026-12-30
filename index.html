@@ -1074,22 +1074,22 @@
         const polyV = findPolygonVillage(pt);
         if (polyV) return polyV;
 
+        const _ptLbl = `${pt.name || ''} ${pt.address || ''}`.toLowerCase();
+        const _isApproxOrHighway = /поблизу|автошлях|траса|(^|\s|[.,])(р-?\d+|p-?\d+|о-?\d+|o-?\d+|м-?\d+|m-?\d+|т-?\d+|t-?\d+|е-?\d+|e-?\d+)(\s|$|[.,])/i.test(_ptLbl);
         const exp = findExplicitVillage(pt);
-        if (exp) {
+        if (exp && !_isApproxOrHighway) {
           const dExp = haversineKm(pt.lat, pt.lng, exp.lat, exp.lng);
-          // Anti-OSM mislabel guard: e.g. vul. Sadova north of Symoniv is mislabeled as Franivka (>2.6km away) while Symoniv is <1.8km
-          if (nearest && nearest.id !== exp.id && dExp > 2.6 && bestD <= 1.8) {
-            return nearest;
-          }
-          return exp;
+          // Only trust text label match when actually close to that village (v136)
+          if (dExp <= 1.5) return exp;
         }
-        // If OpenStreetMap explicitly named a DIFFERENT village not in our list (e.g. Дружне),
-        // NEVER let a neighboring village's fixed fare (e.g. с. Витків) hijack it from 2+ km away.
+        if (_isApproxOrHighway) return null;
+        // If OpenStreetMap explicitly named a DIFFERENT village not in our list,
+        // NEVER let a neighboring village's fixed fare hijack it from afar.
         const osmV = String(pt.osmVillage || '').trim().toLowerCase();
         if (osmV && !osmV.includes('гоща')) {
-          return (nearest && bestD <= 1.2) ? nearest : null;
+          return (nearest && bestD <= 0.85) ? nearest : null;
         }
-        return (nearest && bestD <= maxRadiusKm) ? nearest : null;
+        return (nearest && bestD <= Math.min(maxRadiusKm, 0.85)) ? nearest : null;
       };
 
       const isResolving = Boolean((from && from._resolving) || (to && to._resolving));
@@ -3076,15 +3076,22 @@
 // Extra options removed per user request
 
       if (state.paxTo) {
+        const _isResolvingPts = Boolean((state.paxFrom && state.paxFrom._resolving) || (state.paxTo && state.paxTo._resolving));
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
         const _brText = m.badRoadApplied ? `${/^[🟡🔴🚧]/u.test(m.badRoadReason) ? m.badRoadReason.replace(/^([🟡🔴🚧])\s*/u, '$1 погана дорога ') : '🚧 погана дорога'} (+${m.badRoadSurcharge} ₴)` : '';
         const _statParts = [];
         if (m.pickupFee > 0) _statParts.push(`Подача +${m.pickupFee} ₴`);
         if (m.fixedApplied) _statParts.push(`📍 ${m.fixedVillageName}`);
         if (_brText) _statParts.push(_brText);
-        document.getElementById('paxRouteStats').textContent = _statParts.length ? _statParts.join(' • ') : `~${m.roadKm} км • ~${m.etaMin} хв`;
-        document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.badRoadApplied ? ` • 🚧 +${m.badRoadSurcharge} ₴` : '') + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
-        document.getElementById('paxTotalPrice').textContent = `${m.price} ₴`;
+        if (_isResolvingPts) {
+          document.getElementById('paxRouteStats').textContent = '⏳ Уточнюємо маршрут та адресу...';
+          document.getElementById('paxTariffTypeBadge').textContent = 'Розрахунок...';
+          document.getElementById('paxTotalPrice').textContent = 'Рахуємо...';
+        } else {
+          document.getElementById('paxRouteStats').textContent = _statParts.length ? _statParts.join(' • ') : `~${m.roadKm} км • ~${m.etaMin} хв`;
+          document.getElementById('paxTariffTypeBadge').textContent = (m.fixedApplied ? `📍 ${m.fixedVillageName} • фікс ${m.fixedBasePrice} ₴` : (m.isLocalOnly ? `По Гощі (${m.rate} ₴/км)` : `Села (${m.rate} ₴/км)`)) + (m.badRoadApplied ? ` • 🚧 +${m.badRoadSurcharge} ₴` : '') + (m.nightActive ? ` • 🌙 Нічний ×${m.mult}` : '');
+          document.getElementById('paxTotalPrice').textContent = `${m.price} ₴`;
+        }
         document.getElementById('paxGoogleMapsLink').href = gmapsDirUrl(state.paxFrom, state.paxTo);
         document.getElementById('paxWazeLink').href = wazeNavUrl(state.paxTo);
       } else {
