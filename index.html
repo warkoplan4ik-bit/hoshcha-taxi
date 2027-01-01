@@ -2230,7 +2230,7 @@
 
     async function reverseGeocodeName(lat, lng) {
       const nearest = findNearestPlace(lat, lng);
-      // v162: Always try Nominatim first for exact street/house instead of snapping to a shop/post office within 180m
+      // Always ask Nominatim first for exact street/house so GPS never falsely snaps to a nearby Nova Poshta/shop within 180m (v162)
       let rtm = null;
       try {
         const rctrl = new AbortController();
@@ -2252,9 +2252,11 @@
       } finally {
         if (rtm) clearTimeout(rtm);
       }
-      const label = nearest.distKm < 1.2
-        ? `${nearest.place.name} (~${Math.round(nearest.distKm * 1000)} м)`
-        : `поблизу ${nearest.place.name} (~${nearest.distKm.toFixed(1)} км)`;
+      const label = nearest.distKm < 0.04
+        ? nearest.place.name
+        : (nearest.distKm < 1.2
+            ? `поблизу ${nearest.place.name} (~${Math.round(nearest.distKm * 1000)} м)`
+            : `поблизу ${nearest.place.name} (~${nearest.distKm.toFixed(1)} км)`);
       return { name: label, address: nearest.place.address, settlement: '' };
     }
 
