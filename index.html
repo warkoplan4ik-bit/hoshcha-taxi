@@ -685,9 +685,6 @@
       { id: 'ukr_babyn', name: 'Укрпошта 35431, с. Бабин', address: 'вул. Незалежності, 7, с. Бабин', lat: 50.602955, lng: 26.524462, isLocal: false },
       { id: 'np_zarichne', name: 'Нова Пошта №1, с. Зарічне', address: 'вул. Шевченка, 17, с. Зарічне', lat: 50.552871, lng: 26.541269, isLocal: false },
       { id: 'brick_factory', name: 'Гощанський цегельний завод', address: 'вул. Наливайка, 102а, Гоща', lat: 50.589915, lng: 26.709001, isLocal: false },
-      { id: 'np_v_mezhyrichi', name: 'Нова Пошта №1, с. Великі Межирічі', address: 'вул. Гагаріна, 30а, с. Великі Межирічі', lat: 50.653452, lng: 26.862495, isLocal: false },
-      { id: 'np_nevirkiv', name: 'Нова Пошта №1, с. Невірків', address: 'вул. Грушевського, 5, с. Невірків', lat: 50.692416, lng: 26.832695, isLocal: false },
-      { id: 'np_shchekychyn', name: 'Нова Пошта №1, с. Щекичин', address: 'вул. Центральна, 38а, с. Щекичин', lat: 50.712148, lng: 26.884421, isLocal: false },
 
       { id: 'symoniv', name: 'с. Симонів', address: 'Гощанська громада', lat: 50.56889, lng: 26.63944, isLocal: false },
       { id: 'kurozvany', name: 'с. Курозвани', address: 'Гощанська громада', lat: 50.56972, lng: 26.74306, isLocal: false },
@@ -2233,7 +2230,6 @@
 
     async function reverseGeocodeName(lat, lng) {
       const nearest = findNearestPlace(lat, lng);
-      if (nearest.distKm <= 0.18) return { name: nearest.place.name, address: nearest.place.address, settlement: '' };
       let rtm = null;
       try {
         const rctrl = new AbortController();
@@ -2330,7 +2326,7 @@
       const qNow = ((modalOpen ? document.getElementById(target === 'from' ? 'modalFromInput' : 'modalToInput')?.value : document.getElementById(target === 'from' ? 'paxFromInput' : 'paxToInput')?.value) || '').trim();
       const gmLink = qNow.length >= 2 ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(qNow + ' Гоща Рівненська')}" target="_blank" rel="noopener noreferrer" class="w-full text-left px-3.5 py-2.5 bg-slate-50 hover:bg-blue-50 text-xs font-bold text-blue-700 flex items-center justify-between"><span>🔍 Немає в списку? Знайти «${qNow}» у Google Картах</span><span>↗</span></a>` : '';
       if (!items || items.length === 0) {
-        box.innerHTML = '<div class="px-3.5 py-3 text-xs text-slate-500">Не знайдено в базі — натисніть «✅ Підтвердити маршрут», щоб залишити як власну адресу, або пошукайте у Google Картах:</div>' + gmLink;
+        box.innerHTML = '<div class="px-3.5 py-3 text-xs text-slate-500">Не знайдено в базі — натисніть «✅ Готово», щоб залишити як власну адресу, або пошукайте у Google Картах:</div>' + gmLink;
         box.classList.remove('hidden');
         return;
       }
@@ -2908,9 +2904,6 @@
       ukr_babyn: 'укрпошта пошта 35431 бабин незалежності 7',
       np_zarichne: 'нп нова пошта зарічне шевченка 17',
       brick_factory: 'цегельний завод цегла кирпичний наливайка 102а',
-      np_v_mezhyrichi: 'великі межирічі мижирічі межиричи нп нова пошта гагаріна 30а 46334 поштомат',
-      np_nevirkiv: 'невірків неверков нп нова пошта грушевського 5',
-      np_shchekychyn: 'щекичин нп нова пошта центральна 38а',
       bus: 'автостанція автовокзал вокзал авт маршрутки автобус',
       hospital: 'лікарня црл поліклініка мед швидка доктор',
       rada: 'селищна рада міськрада цнап виконком',
