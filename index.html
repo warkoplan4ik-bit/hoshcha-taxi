@@ -2319,6 +2319,7 @@
     }
 
     function renderSuggestions(target, items) {
+      items = (items || []).filter(it => !it || !it.lat || !it.lng || haversineKm(it.lat, it.lng, 50.59867, 26.67517) <= 40);
       searchCandidates[target] = items;
       const modalBox = document.getElementById('modalAddrResults');
       const modalOpen = !document.getElementById('addressSearchModal')?.classList.contains('hidden');
@@ -2904,7 +2905,7 @@
       ukr_krasnosillia: 'укрпошта пошта 35424 красносілля красносілля',
       ukr_babyn: 'укрпошта пошта 35431 бабин незалежності 7',
       np_zarichne: 'нп нова пошта зарічне шевченка 17',
-      brick_factory: 'цегельний цегляний цеглян завод цегла кирпичний наливайка 102а',
+      brick_factory: 'цегельний завод цегла кирпичний наливайка 102а',
       bus: 'автостанція автовокзал вокзал авт маршрутки автобус',
       hospital: 'лікарня црл поліклініка мед швидка доктор',
       rada: 'селищна рада міськрада цнап виконком',
@@ -3043,7 +3044,7 @@
           const lng = parseFloat(coords[0]), lat = parseFloat(coords[1]);
           const pr = f.properties || {};
           if (pr.countrycode && pr.countrycode !== 'UA') return null;
-          if (haversineKm(lat, lng, 50.59867, 26.67517) > 95) return null;
+          if (haversineKm(lat, lng, 50.59867, 26.67517) > 40) return null;
           const poi = pr.name && pr.name !== pr.street ? pr.name : '';
           const st = [pr.street, pr.housenumber].filter(Boolean).join(', ');
           const loc = pr.city || pr.town || pr.village || pr.district || '';
@@ -3068,7 +3069,7 @@
           const data = [...(Array.isArray(d1) ? d1 : []), ...(Array.isArray(d2) ? d2 : [])];
           return data.map((d, i) => {
             const lat = parseFloat(d.lat), lng = parseFloat(d.lon);
-            if (!lat || !lng || haversineKm(lat, lng, 50.59867, 26.67517) > 95) return null;
+            if (!lat || !lng || haversineKm(lat, lng, 50.59867, 26.67517) > 40) return null;
             const a = d.address || {};
             const poi = (d.namedetails && (d.namedetails['name:uk'] || d.namedetails.name)) || d.name || '';
             const st = [a.road, a.house_number].filter(Boolean).join(', ');
@@ -3086,12 +3087,12 @@
           }).filter(Boolean);
         } catch (e) { return []; }
       })();
-      const arcP = fetch(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine=${encodeURIComponent(normQ)}&location=26.67517,50.59867&distance=100000&countryCode=UKR&langCode=uk&maxLocations=8`)
+      const arcP = fetch(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine=${encodeURIComponent(normQ)}&location=26.67517,50.59867&distance=40000&countryCode=UKR&langCode=uk&maxLocations=8`)
         .then(r => r.json())
         .then(d => (d && Array.isArray(d.candidates) ? d.candidates : []).map((c, i) => {
           const loc = c.location || {};
           const lat = parseFloat(loc.y), lng = parseFloat(loc.x);
-          if (!lat || !lng || haversineKm(lat, lng, 50.59867, 26.67517) > 95) return null;
+          if (!lat || !lng || haversineKm(lat, lng, 50.59867, 26.67517) > 40) return null;
           const addr = String(c.address || q).replace(/,\s*UKR$/i, '').replace(/,\s*Україна$/i, '');
           const parts = addr.split(',').map(s => s.trim()).filter(Boolean);
           return {
@@ -3111,7 +3112,7 @@
       return out;
     }
 
-    const GEO_CACHE_KEY = 'hoshcha_geo_cache_v1';
+    const GEO_CACHE_KEY = 'hoshcha_geo_cache_v2';
     function getCachedGeo(qNorm) {
       try {
         const raw = localStorage.getItem(GEO_CACHE_KEY);
