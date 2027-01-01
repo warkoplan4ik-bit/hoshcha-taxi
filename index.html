@@ -469,6 +469,15 @@
             <span>🗺️</span><span>Б на мапі</span>
           </button>
         </div>
+
+        <!-- Smart Category Filter Chips (v159) -->
+        <div id="modalCatChips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <button type="button" data-mcat="all" onclick="setModalCatFilter('all')" class="mcat-chip px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 text-white border border-slate-900 shrink-0 transition">Все</button>
+          <button type="button" data-mcat="post" onclick="setModalCatFilter('post')" class="mcat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-400 shrink-0 transition">📬 Пошта</button>
+          <button type="button" data-mcat="shop" onclick="setModalCatFilter('shop')" class="mcat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-400 shrink-0 transition">🛒 Магазини</button>
+          <button type="button" data-mcat="place" onclick="setModalCatFilter('place')" class="mcat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-400 shrink-0 transition">🏥 Заклади</button>
+          <button type="button" data-mcat="village" onclick="setModalCatFilter('village')" class="mcat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-400 shrink-0 transition">🏡 Села</button>
+        </div>
       </div>
 
       <!-- Polished Scrollable Results -->
@@ -658,9 +667,24 @@
       { id: 'valevsky', name: 'Садиба Валевських', address: 'вул. Садова', lat: 50.59810, lng: 26.67250, isLocal: true },
       { id: 'energy', name: 'Рівнеобленерго', address: 'вул. Рівненська, 58', lat: 50.59480, lng: 26.66650, isLocal: true },
       { id: 'gas', name: 'Газова дільниця', address: 'вул. Шевченка, 77', lat: 50.59980, lng: 26.68050, isLocal: true },
-      { id: 'np_zhuk', name: 'Нова пошта (маг. ЖУК)', address: 'вул. Незалежності, 11б, Гоща', lat: 50.60009, lng: 26.67781, isLocal: true },
-      { id: 'ukrposhta', name: 'Укрпошта 35400', address: 'вул. Незалежності, 37, Гоща', lat: 50.60449, lng: 26.68198, isLocal: true },
-      { id: 'meest_76', name: 'Meest пошта №4', address: 'вул. Незалежності, 76А, Гоща', lat: 50.60573, lng: 26.68421, isLocal: true },
+      { id: 'np_1', name: 'Нова Пошта №1 (вантажне)', address: 'вул. Олени Теліги, 2а, Гоща', lat: 50.608673, lng: 26.684458, isLocal: true },
+      { id: 'np_zhuk', name: 'Нова Пошта №50991 (маг. ЖУК)', address: 'вул. Незалежності, 11б, Гоща', lat: 50.600094, lng: 26.677808, isLocal: true },
+      { id: 'np_46971', name: 'Нова Пошта Поштомат №46971', address: 'вул. Незалежності, 25а (біля маг. Гінкго), Гоща', lat: 50.602456, lng: 26.680630, isLocal: true },
+      { id: 'np_57411', name: 'Нова Пошта Поштомат №57411', address: 'вул. Незалежності, 30 (біля Spirit Food), Гоща', lat: 50.599168, lng: 26.678152, isLocal: true },
+      { id: 'ukrposhta', name: 'Укрпошта 35400', address: 'вул. Незалежності, 37, Гоща', lat: 50.604490, lng: 26.681981, isLocal: true },
+      { id: 'meest_2', name: 'Meest пошта №2 (до 30 кг)', address: 'вул. Незалежності, 11Б (ЖУК), Гоща', lat: 50.600094, lng: 26.677808, isLocal: true },
+      { id: 'meest_3', name: 'Meest пошта №3 (до 10 кг)', address: 'вул. Незалежності, 30 (Spirit Food), Гоща', lat: 50.599168, lng: 26.678152, isLocal: true },
+      { id: 'meest_76', name: 'Meest пошта №4 (до 10 кг)', address: 'вул. Незалежності, 76А, Гоща', lat: 50.605730, lng: 26.684210, isLocal: true },
+      { id: 'shop_zhuk', name: 'Магазин «ЖУК»', address: 'вул. Незалежності, 11б, Гоща', lat: 50.600094, lng: 26.677808, isLocal: true },
+      { id: 'shop_ginkgo', name: 'Магазин «Гінкго»', address: 'вул. Незалежності, 25а, Гоща', lat: 50.602456, lng: 26.680630, isLocal: true },
+      { id: 'shop_spirit', name: 'Магазин «Spirit Food»', address: 'вул. Незалежності, 30, Гоща', lat: 50.599168, lng: 26.678152, isLocal: true },
+      { id: 'ukr_horbakiv', name: 'Укрпошта 35433, с. Горбаків', address: 'вул. Центральна, 29, с. Горбаків', lat: 50.607387, lng: 26.638350, isLocal: false },
+      { id: 'ukr_symoniv', name: 'Укрпошта 35408, с. Симонів', address: 'вул. Вишнева, 11А, с. Симонів', lat: 50.572201, lng: 26.663175, isLocal: false },
+      { id: 'np_kurozvany', name: 'Нова Пошта №1, с. Курозвани', address: 'вул. Шевченка, 6а, с. Курозвани', lat: 50.576760, lng: 26.731120, isLocal: false },
+      { id: 'ukr_krasnosillia', name: 'Укрпошта 35424, с. Красносілля', address: 'с. Красносілля, Гощанська громада', lat: 50.636405, lng: 26.700629, isLocal: false },
+      { id: 'ukr_babyn', name: 'Укрпошта 35431, с. Бабин', address: 'вул. Незалежності, 7, с. Бабин', lat: 50.602955, lng: 26.524462, isLocal: false },
+      { id: 'np_zarichne', name: 'Нова Пошта №1, с. Зарічне', address: 'вул. Шевченка, 17, с. Зарічне', lat: 50.552871, lng: 26.541269, isLocal: false },
+      { id: 'brick_factory', name: 'Гощанський цегельний завод', address: 'вул. Наливайка, 102а, Гоща', lat: 50.589915, lng: 26.709001, isLocal: false },
 
       { id: 'symoniv', name: 'с. Симонів', address: 'Гощанська громада', lat: 50.56889, lng: 26.63944, isLocal: false },
       { id: 'kurozvany', name: 'с. Курозвани', address: 'Гощанська громада', lat: 50.56972, lng: 26.74306, isLocal: false },
@@ -2307,16 +2331,14 @@
         box.classList.remove('hidden');
         return;
       }
-      box.innerHTML = items.slice(0, 10).map((item, idx) => `
-        <button onclick="pickSuggestion('${target}', ${idx})" type="button" class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 transition flex items-center justify-between gap-2">
-          <div class="flex items-start gap-2.5 min-w-0">
-            <span class="mt-1.5 w-2.5 h-2.5 rounded-full ${target === 'from' ? 'bg-emerald-500' : 'bg-amber-500'} shrink-0"></span>
-            <div class="min-w-0">
-              <div class="text-sm font-bold text-slate-900 truncate">${item.name}</div>
-              <div class="text-xs text-slate-500 truncate">${item.address}</div>
-            </div>
+      box.innerHTML = items.slice(0, 14).map((item, idx) => `
+        <button onclick="pickSuggestion('${target}', ${idx})" type="button" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 active:bg-emerald-50/70 transition flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl ${item.isLocal ? 'bg-slate-100 text-emerald-700' : 'bg-amber-50 text-amber-700'} flex items-center justify-center text-sm shrink-0">${getPlaceIcon(item)}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-extrabold text-slate-900 truncate">${item.name}</div>
+            <div class="text-[11px] text-slate-500 truncate">${item.address}</div>
           </div>
-          <span class="text-[11px] font-bold ${item.isLocal ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50'} px-2 py-0.5 rounded-lg shrink-0">${item.isLocal ? 'Гоща' : 'Район'}</span>
+          <span class="text-[10px] font-extrabold ${item.isLocal ? 'text-emerald-700 bg-emerald-50 border border-emerald-200/70' : 'text-amber-700 bg-amber-50 border border-amber-200/70'} px-2 py-0.5 rounded-lg shrink-0">${formatDistBadge(item.lat, item.lng)}</span>
         </button>
       `).join('') + gmLink;
       box.classList.remove('hidden');
@@ -2588,9 +2610,83 @@
       renderUI(false);
     };
     window.useGpsFromModal = function() {
-      closeAddressSearchModal();
-      const b = document.getElementById('btnPaxGps');
-      if (b) b.click();
+      if (state.myOrder) return;
+      if (!navigator.geolocation) {
+        showToast('GPS не підтримується — оберіть точку на мапі', 'error');
+        return;
+      }
+      const mf = document.getElementById('modalFromInput');
+      const mt = document.getElementById('modalToInput');
+      const prevVal = mf ? mf.value : '';
+      if (mf) mf.value = 'Визначаємо GPS...';
+      showToast('Визначаємо вашу локацію...');
+
+      const applyModalCoords = async (lat, lng) => {
+        const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 1.75;
+        state.gpsPos = { lat, lng };
+        const id = 'gps_' + Date.now();
+        state.paxFrom = {
+          id,
+          name: 'Моє місцезнаходження',
+          address: isInHoshcha ? 'смт Гоща' : 'Рівненський район',
+          lat, lng, isLocal: isInHoshcha
+        };
+        if (!state.paxTo) state.paxPinTarget = 'to';
+        if (typeof triggerPaxVibration === 'function') triggerPaxVibration(18);
+        try { unlockPaxAudio(); playPaxSound('tap'); } catch (e) {}
+        if (state.paxTo && typeof fetchOsrmRoute === 'function') fetchOsrmRoute();
+        renderUI(false);
+
+        const fallbackRes = { name: isInHoshcha ? 'Точка в Гощі (GPS)' : 'Моє місцезнаходження', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', settlement: '' };
+        let res = fallbackRes;
+        try {
+          res = await Promise.race([
+            reverseGeocodeName(lat, lng).catch(() => fallbackRes),
+            new Promise(r => setTimeout(() => r(fallbackRes), 2000))
+          ]) || fallbackRes;
+        } catch (e) {}
+
+        if (state.paxFrom && state.paxFrom.id === id) {
+          state.paxFrom.name = res.name || fallbackRes.name;
+          state.paxFrom.address = res.address || fallbackRes.address;
+          if (res.settlement) state.paxFrom.osmVillage = res.settlement;
+        }
+        const fi = document.getElementById('paxFromInput');
+        if (fi && state.paxFrom) fi.value = state.paxFrom.name;
+        if (mf && state.paxFrom) mf.value = state.paxFrom.name;
+        renderUI(false);
+        showToast('Точка А (GPS): ' + (state.paxFrom ? state.paxFrom.name : 'визначено'));
+
+        // Keep modal open and jump focus to Point B so user can immediately choose destination
+        const modalEl = document.getElementById('addressSearchModal');
+        if (modalEl && !modalEl.classList.contains('hidden') && mt && !state.paxTo) {
+          window.__modalSearchTarget = 'to';
+          if (typeof renderModalQuickList === 'function') renderModalQuickList('to');
+          setTimeout(() => mt.focus(), 60);
+        }
+      };
+
+      const onGpsFail = (err) => {
+        if (mf && mf.value === 'Визначаємо GPS...') mf.value = prevVal;
+        if (err && err.code === 1) {
+          showToast('Дозвольте доступ до геолокації в налаштуваннях браузера/телефону', 'error');
+        } else {
+          showToast('Не вдалося визначити GPS — оберіть адресу або точку на мапі', 'error');
+        }
+      };
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => applyModalCoords(pos.coords.latitude, pos.coords.longitude),
+        (err) => {
+          if (err && err.code === 1) { onGpsFail(err); return; }
+          navigator.geolocation.getCurrentPosition(
+            (pos2) => applyModalCoords(pos2.coords.latitude, pos2.coords.longitude),
+            onGpsFail,
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+          );
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
+      );
     };
     window.swapModalRoute = function() {
       const mf = document.getElementById('modalFromInput');
@@ -2652,10 +2748,34 @@
       searchCandidates[target] = [rec];
       pickSuggestion(target, 0);
     };
+    window.__modalCatFilter = 'all';
+    window.setModalCatFilter = function(cat) {
+      window.__modalCatFilter = cat || 'all';
+      document.querySelectorAll('.mcat-chip').forEach(btn => {
+        const active = btn.dataset.mcat === window.__modalCatFilter;
+        btn.className = active
+          ? 'mcat-chip px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 text-white border border-slate-900 shrink-0 transition'
+          : 'mcat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-400 shrink-0 transition';
+      });
+      const tgt = window.__modalSearchTarget || 'to';
+      const inp = document.getElementById(tgt === 'from' ? 'modalFromInput' : 'modalToInput');
+      if (inp && inp.value.trim().length >= 2 && window.__modalCatFilter === 'all') {
+        searchAddress(inp.value, tgt, true);
+      } else {
+        renderModalQuickList(tgt);
+      }
+    };
+    function formatDistBadge(lat, lng) {
+      if (!lat || !lng) return '';
+      const ref = (state.gpsPos && state.gpsPos.lat) ? state.gpsPos : { lat: 50.59867, lng: 26.67517 };
+      const d = haversineKm(ref.lat, ref.lng, lat, lng);
+      return d < 1 ? `${Math.round(d * 1000)} м` : `${d.toFixed(1)} км`;
+    }
     function renderModalQuickList(target) {
       const resBox = document.getElementById('modalAddrResults');
       if (!resBox) return;
-      const recents = getRecentPlaces();
+      const cat = window.__modalCatFilter || 'all';
+      const recents = cat === 'all' ? getRecentPlaces() : [];
       const recHtml = recents.length ? (
         '<div class="px-4 py-2 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50/70 sticky top-0 z-10 border-b border-emerald-100">🕘 Останні адреси</div>' +
         recents.map((item, rIdx) => `
@@ -2665,20 +2785,28 @@
               <div class="text-[13px] font-extrabold text-slate-900 truncate">${item.name}</div>
               <div class="text-[11px] text-slate-500 truncate">${item.address || 'Нещодавня адреса'}</div>
             </div>
-            <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-lg shrink-0">Останні</span>
+            <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-lg shrink-0">${formatDistBadge(item.lat, item.lng) || 'Останні'}</span>
           </button>
         `).join('')
       ) : '';
-      searchCandidates[target] = PLACES.slice(0, 15);
-      resBox.innerHTML = recHtml + '<div class="px-4 py-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 bg-slate-50 sticky top-0 z-10 border-b border-slate-100">⚡ Швидкий вибір • ' + (target === 'from' ? 'Точка А' : 'Точка Б') + '</div>' +
+      let filtered = PLACES.filter(p => cat === 'all' ? true : getPlaceCategory(p) === cat);
+      if (cat === 'all') filtered = filtered.slice(0, 18);
+      else if (cat === 'shop' && filtered.length === 0) {
+        filtered = PLACES.filter(p => p.isLocal).slice(0, 12);
+      }
+      const refPt = (state.gpsPos && state.gpsPos.lat) ? state.gpsPos : { lat: 50.59867, lng: 26.67517 };
+      filtered = filtered.slice().sort((a, b) => haversineKm(refPt.lat, refPt.lng, a.lat, a.lng) - haversineKm(refPt.lat, refPt.lng, b.lat, b.lng));
+      searchCandidates[target] = filtered;
+      const catTitles = { all: 'Швидкий вибір', post: 'Пошта', shop: 'Магазини та місця', place: 'Заклади та сервіси', village: 'Села та громада' };
+      resBox.innerHTML = recHtml + '<div class="px-4 py-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 bg-slate-50 sticky top-0 z-10 border-b border-slate-100">⚡ ' + (catTitles[cat] || 'Швидкий вибір') + ' • ' + (target === 'from' ? 'Точка А' : 'Точка Б') + '</div>' +
         searchCandidates[target].map((item, idx) => `
           <button type="button" onclick="pickSuggestion('${target}', ${idx})" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 active:bg-emerald-50/70 flex items-center gap-3 transition">
-            <span class="w-9 h-9 rounded-xl ${item.isLocal ? 'bg-slate-100 text-emerald-700' : 'bg-amber-50 text-amber-700'} flex items-center justify-center text-sm shrink-0">${item.isLocal ? '📍' : '🏡'}</span>
+            <span class="w-9 h-9 rounded-xl ${item.isLocal ? 'bg-slate-100 text-emerald-700' : 'bg-amber-50 text-amber-700'} flex items-center justify-center text-sm shrink-0">${getPlaceIcon(item)}</span>
             <div class="min-w-0 flex-1">
               <div class="text-[13px] font-extrabold text-slate-900 truncate">${item.name}</div>
               <div class="text-[11px] text-slate-500 truncate">${item.address}</div>
             </div>
-            <span class="text-[10px] font-extrabold ${item.isLocal ? 'text-emerald-700 bg-emerald-50 border border-emerald-200/70' : 'text-amber-700 bg-amber-50 border border-amber-200/70'} px-2 py-0.5 rounded-lg shrink-0">${item.isLocal ? 'Гоща' : 'Село'}</span>
+            <span class="text-[10px] font-extrabold ${item.isLocal ? 'text-emerald-700 bg-emerald-50 border border-emerald-200/70' : 'text-amber-700 bg-amber-50 border border-amber-200/70'} px-2 py-0.5 rounded-lg shrink-0">${formatDistBadge(item.lat, item.lng)}</span>
           </button>
         `).join('');
     }
@@ -2758,14 +2886,99 @@
       const m = String(q || '').trim().match(/(?:^|\s)(\d+[а-яА-Яa-zA-ZіІїЇєЄ\/-]*)$/);
       return m ? m[1] : '';
     }
+    const PLACE_ALIASES = {
+      np_1: 'нп 1 нова пошта вантажне теліги олени 2а 35380 поштомат',
+      np_zhuk: 'нп 50991 нова пошта нову пошту жук відділення 11б',
+      np_46971: 'нп 46971 поштомат нова пошта гікго гінкго 25а',
+      np_57411: 'нп 57411 поштомат нова пошта spirit food спіріт фуд 30',
+      ukrposhta: 'укрпошта укр пошта 35400 індекс 37',
+      meest_2: 'meest міст експрес пошта 2 жук 11б',
+      meest_3: 'meest міст експрес пошта 3 spirit food спіріт фуд 30',
+      meest_76: 'meest міст експрес пошта 4 76а',
+      shop_zhuk: 'магазин жук техніка незалежності 11б',
+      shop_ginkgo: 'магазин гінкго гікго незалежності 25а',
+      shop_spirit: 'магазин spirit food спіріт фуд продукти незалежності 30',
+      ukr_horbakiv: 'укрпошта пошта 35433 горбаків горбаков центральна 29',
+      ukr_symoniv: 'укрпошта пошта 35408 симонів симонов вишнева 11а',
+      np_kurozvany: 'нп нова пошта курозвани шевченка 6а',
+      ukr_krasnosillia: 'укрпошта пошта 35424 красносілля красносілля',
+      ukr_babyn: 'укрпошта пошта 35431 бабин незалежності 7',
+      np_zarichne: 'нп нова пошта зарічне шевченка 17',
+      brick_factory: 'цегельний завод цегла кирпичний наливайка 102а',
+      bus: 'автостанція автовокзал вокзал авт маршрутки автобус',
+      hospital: 'лікарня црл поліклініка мед швидка доктор',
+      rada: 'селищна рада міськрада цнап виконком',
+      center: 'центр площа гоща',
+      park: 'парк озеро',
+      energy: 'рес реc обленерго світло енерго',
+      gas: 'газ облгаз рівнегаз газова',
+      valevsky: 'садиба валевських садиба музей',
+      st_nezal: 'незалежності головна центр',
+      st_zast: 'заставя заставья заставя',
+      st_bkhm: 'хмельницького хмельніцкого богдана',
+      st_shevch: 'шевченка тараса'
+    };
+    function normUkr(s) {
+      return String(s || '')
+        .toLowerCase()
+        .replace(/['’`´"]/g, '')
+        .replace(/ї/g, 'й')
+        .replace(/є/g, 'е')
+        .replace(/і/g, 'и')
+        .replace(/ґ/g, 'г')
+        .replace(/ё/g, 'е')
+        .replace(/[.,;:!?()\-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+    function fuzzyWordMatch(token, hayWords, hayStr) {
+      if (!token) return true;
+      const stem = token.length >= 6 ? token.slice(0, token.length - 2) : (token.length >= 4 ? token.slice(0, token.length - 1) : token);
+      if (hayStr.includes(token) || hayStr.includes(stem)) return true;
+      if (token.length < 4) return false;
+      const maxDist = token.length >= 7 ? 2 : 1;
+      for (let i = 0; i < hayWords.length; i++) {
+        const hw = hayWords[i];
+        if (Math.abs(hw.length - token.length) > maxDist + 2) continue;
+        const a = token, b = hw.slice(0, Math.min(hw.length, a.length + maxDist));
+        const m = a.length, n = b.length;
+        let prev = new Array(n + 1);
+        for (let j = 0; j <= n; j++) prev[j] = j;
+        for (let r = 1; r <= m; r++) {
+          const cur = [r];
+          for (let j = 1; j <= n; j++) {
+            const cost = a[r - 1] === b[j - 1] ? 0 : 1;
+            cur[j] = Math.min(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+          }
+          prev = cur;
+        }
+        if (prev[n] <= maxDist) return true;
+      }
+      return false;
+    }
+    function getPlaceCategory(p) {
+      const s = normUkr((p.name || '') + ' ' + (p.address || '') + ' ' + (PLACE_ALIASES[p.id] || ''));
+      if (/пошт|meest|укрпошт|нп/.test(s)) return 'post';
+      if (/магаз|маркет|наш край|пригощайся|жук|аптек|продукт|азс|млин/.test(s)) return 'shop';
+      if (/ликарн|автостанц|вокзал|рада|садиб|обленерго|газ|школ|садоч|цнап|банк|парк/.test(s)) return 'place';
+      if (!p.isLocal || /^с\.\s*/i.test(p.name || '')) return 'village';
+      return 'street';
+    }
+    function getPlaceIcon(p) {
+      const c = getPlaceCategory(p);
+      if (c === 'post') return '📬';
+      if (c === 'shop') return '🛒';
+      if (c === 'place') return '🏥';
+      if (c === 'village') return '🏡';
+      return '📍';
+    }
     function matchPlaceWords(place, q) {
-      const words = q.toLowerCase().replace(/[.,]+/g, ' ').split(/\s+/).filter(w => w && !['вул', 'вулиця', 'пров', 'смт', 'с', 'м'].includes(w) && !/^\d+[а-яa-zієї\/-]*$/i.test(w));
+      const qNorm = normUkr(q);
+      const words = qNorm.split(' ').filter(w => w && !['вул', 'вулиця', 'вулиця', 'пров', 'смт', 'с', 'м'].includes(w) && !/^\d+[а-яa-z\/-]*$/i.test(w));
       if (!words.length) return false;
-      const hay = (place.name + ' ' + place.address).toLowerCase();
-      return words.every(w => {
-        const stem = w.length >= 6 ? w.slice(0, w.length - 2) : (w.length >= 4 ? w.slice(0, w.length - 1) : w);
-        return hay.includes(stem);
-      });
+      const hayStr = normUkr((place.name || '') + ' ' + (place.address || '') + ' ' + (PLACE_ALIASES[place.id] || ''));
+      const hayWords = hayStr.split(' ').filter(Boolean);
+      return words.every(w => fuzzyWordMatch(w, hayWords, hayStr));
     }
     function normalizeGeoQuery(q) {
       let s = q.replace(/\bвул\.?\s*/gi, 'вулиця ').replace(/\bсмт\.?\s*/gi, '').replace(/\s+/g, ' ').trim();
@@ -2898,9 +3111,41 @@
       return out;
     }
 
+    const GEO_CACHE_KEY = 'hoshcha_geo_cache_v1';
+    function getCachedGeo(qNorm) {
+      try {
+        const raw = localStorage.getItem(GEO_CACHE_KEY);
+        if (!raw) return null;
+        const map = JSON.parse(raw) || {};
+        const entry = map[qNorm];
+        if (entry && Array.isArray(entry.items) && (Date.now() - entry.ts) < 7 * 86400000) return entry.items;
+      } catch (e) {}
+      return null;
+    }
+    function setCachedGeo(qNorm, items) {
+      try {
+        const raw = localStorage.getItem(GEO_CACHE_KEY);
+        const map = raw ? (JSON.parse(raw) || {}) : {};
+        map[qNorm] = { ts: Date.now(), items: (items || []).slice(0, 12) };
+        const keys = Object.keys(map);
+        if (keys.length > 40) {
+          keys.sort((a, b) => (map[a].ts || 0) - (map[b].ts || 0));
+          keys.slice(0, keys.length - 40).forEach(k => delete map[k]);
+        }
+        localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
     async function searchAddress(query, target, isAuto = false) {
       const q = (query || '').trim();
-      if (q.length < 2) { closeSuggestions(target); return; }
+      if (q.length < 2) {
+        const modalOpen = !document.getElementById('addressSearchModal')?.classList.contains('hidden');
+        if (modalOpen) renderModalQuickList(target);
+        else closeSuggestions(target);
+        return;
+      }
+      window.__geoSearchSeq = (window.__geoSearchSeq || 0) + 1;
+      const mySeq = window.__geoSearchSeq;
+      const refPt = (state.gpsPos && state.gpsPos.lat) ? state.gpsPos : { lat: 50.59867, lng: 26.67517 };
       const houseNum = extractHouseNumber(q);
       const localMatches = PLACES.filter(p => matchPlaceWords(p, q)).map(p => {
         const copy = { ...p };
@@ -2909,23 +3154,38 @@
           copy.address = 'смт Гоща (уточніть будинок на мапі за потреби)';
         }
         return copy;
-      });
+      }).sort((a, b) => haversineKm(refPt.lat, refPt.lng, a.lat, a.lng) - haversineKm(refPt.lat, refPt.lng, b.lat, b.lng));
 
       if (localMatches.length > 0 && isAuto) {
         renderSuggestions(target, localMatches);
       }
 
+      const qNorm = normUkr(q);
+      const cached = getCachedGeo(qNorm);
+      if (cached) {
+        const combinedCached = [...localMatches];
+        cached.forEach(rm => {
+          const dup = combinedCached.some(c => haversineKm(c.lat, c.lng, rm.lat, rm.lng) < 0.12 && normUkr(c.name) === normUkr(rm.name));
+          if (!dup) combinedCached.push(rm);
+        });
+        renderSuggestions(target, combinedCached);
+        return;
+      }
+
       try {
         if (!isAuto) showToast('Шукаємо варіанти...');
         const remoteMatches = await fetchRemoteGeoCandidates(q);
-
+        if (mySeq !== window.__geoSearchSeq) return; // Drop stale response
+        if (remoteMatches && remoteMatches.length > 0) setCachedGeo(qNorm, remoteMatches);
+        const sortedRemote = (remoteMatches || []).slice().sort((a, b) => haversineKm(refPt.lat, refPt.lng, a.lat, a.lng) - haversineKm(refPt.lat, refPt.lng, b.lat, b.lng));
         const combined = [...localMatches];
-        remoteMatches.forEach(rm => {
-          const dup = combined.some(c => haversineKm(c.lat, c.lng, rm.lat, rm.lng) < 0.12 && c.name.toLowerCase() === rm.name.toLowerCase());
+        sortedRemote.forEach(rm => {
+          const dup = combined.some(c => haversineKm(c.lat, c.lng, rm.lat, rm.lng) < 0.12 && normUkr(c.name) === normUkr(rm.name));
           if (!dup) combined.push(rm);
         });
         renderSuggestions(target, combined);
       } catch (e) {
+        if (mySeq !== window.__geoSearchSeq) return;
         if (localMatches.length > 0) renderSuggestions(target, localMatches);
         else if (!isAuto) showToast('Пошук тимчасово недоступний — вкажіть на мапі');
       }
