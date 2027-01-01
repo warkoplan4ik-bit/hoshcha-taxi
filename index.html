@@ -2180,12 +2180,13 @@
 
     async function reverseGeocodeName(lat, lng) {
       const nearest = findNearestPlace(lat, lng);
-      if (nearest.distKm <= 0.18) return { name: nearest.place.name, address: nearest.place.address };
+      if (nearest.distKm <= 0.18) return { name: nearest.place.name, address: nearest.place.address, settlement: '' };
+      let rtm = null;
       try {
         const rctrl = new AbortController();
-        const rtm = setTimeout(() => rctrl.abort(), 1800);
+        rtm = setTimeout(() => rctrl.abort(), 1500);
         const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=uk&zoom=18`, { signal: rctrl.signal });
-        clearTimeout(rtm);
+        if (!res.ok) throw new Error('nominatim_status');
         const data = await res.json();
         const a = data && data.address ? data.address : null;
         if (a) {
@@ -2197,39 +2198,66 @@
           if (settlement) parts.push(settlement);
           if (parts.length > 0) return { name: parts.join(', '), address: a.county || 'Рівненська область', settlement };
         }
-      } catch (e) {}
+      } catch (e) {
+      } finally {
+        if (rtm) clearTimeout(rtm);
+      }
       const label = nearest.distKm < 1.2
         ? `${nearest.place.name} (~${Math.round(nearest.distKm * 1000)} м)`
         : `поблизу ${nearest.place.name} (~${nearest.distKm.toFixed(1)} км)`;
-      return { name: label, address: nearest.place.address };
+      return { name: label, address: nearest.place.address, settlement: '' };
     }
 
     async function pickMapPoint(lat, lng, forcedTarget) {
       if (state.myOrder) return; // Lock A/B points while an order is active (v130)
       const target = forcedTarget || state.paxPinTarget;
       const isInHoshcha = haversineKm(lat, lng, 50.59867, 26.67517) <= 1.75;
-      const tempId = 'map_' + Date.now();
-      const pt = { id: tempId, name: 'Визначаємо адресу...', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', lat, lng, isLocal: isInHoshcha, _resolving: true };
+      window.__mapPickSeq = (window.__mapPickSeq || 0) + 1;
+      const tempId = 'map_' + Date.now() + '_' + window.__mapPickSeq;
+      const fallbackRes = { name: isInHoshcha ? 'Точка в Гощі' : 'Точка на мапі', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', settlement: '' };
+      const pt = { id: tempId, name: 'Визначаємо адресу...', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', lat, lng, isLocal: isInHoshcha, _resolving: true, _resolvingSince: Date.now() };
       if (target === 'from') { state.paxFrom = pt; if (!state.paxTo) state.paxPinTarget = 'to'; }
       else { state.paxTo = pt; }
       triggerPaxVibration(18); try { unlockPaxAudio(); playPaxSound('tap'); } catch (e) {}
       fetchOsrmRoute();
       renderUI(false);
-      const res = await Promise.race([reverseGeocodeName(lat, lng).catch(() => ({ name: isInHoshcha ? 'Точка в Гощі' : 'Точка на мапі', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', settlement: '' })), new Promise(r => setTimeout(() => r({ name: isInHoshcha ? 'Точка в Гощі' : 'Точка на мапі', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', settlement: '' }), 4500))]);
-      const hasVillageInRes = /гоща/i.test(`${res.name} ${res.address}`) === false;
-      if (target === 'from' && state.paxFrom && state.paxFrom.id === tempId) {
-        state.paxFrom.name = res.name; state.paxFrom.address = res.address;
-        state.paxFrom.osmVillage = res.settlement || '';
-        state.paxFrom._resolving = false;
-        if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxFrom.isLocal = false;
-      } else if (target === 'to' && state.paxTo && state.paxTo.id === tempId) {
-        state.paxTo.name = res.name; state.paxTo.address = res.address;
-        state.paxTo.osmVillage = res.settlement || '';
-        state.paxTo._resolving = false;
-        if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxTo.isLocal = false;
+      // Hard watchdog so "Рахуємо..." can never hang (v153)
+      const _watchdog = setTimeout(() => {
+        if (pt._resolving) {
+          pt._resolving = false;
+          if (pt.name === 'Визначаємо адресу...') pt.name = fallbackRes.name;
+          renderUI(false);
+        }
+      }, 2200);
+      let safeRes = fallbackRes;
+      try {
+        const rawRes = await Promise.race([
+          reverseGeocodeName(lat, lng).catch(() => fallbackRes),
+          new Promise(r => setTimeout(() => r(fallbackRes), 2000))
+        ]);
+        safeRes = (rawRes && rawRes.name) ? rawRes : fallbackRes;
+        const hasVillageInRes = /гоща/i.test(`${safeRes.name} ${safeRes.address}`) === false;
+        if (target === 'from' && state.paxFrom && state.paxFrom.id === tempId) {
+          state.paxFrom.name = safeRes.name; state.paxFrom.address = safeRes.address || fallbackRes.address;
+          state.paxFrom.osmVillage = safeRes.settlement || '';
+          state.paxFrom._resolving = false;
+          if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxFrom.isLocal = false;
+        } else if (target === 'to' && state.paxTo && state.paxTo.id === tempId) {
+          state.paxTo.name = safeRes.name; state.paxTo.address = safeRes.address || fallbackRes.address;
+          state.paxTo.osmVillage = safeRes.settlement || '';
+          state.paxTo._resolving = false;
+          if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxTo.isLocal = false;
+        }
+      } catch (e) {
+      } finally {
+        clearTimeout(_watchdog);
+        if (pt._resolving) {
+          pt._resolving = false;
+          if (pt.name === 'Визначаємо адресу...') pt.name = fallbackRes.name;
+        }
+        renderUI(false);
       }
-      renderUI(false);
-      showToast(`${target === 'from' ? 'Точка А' : 'Точка Б'}: ${res.name}`);
+      showToast(`${target === 'from' ? 'Точка А' : 'Точка Б'}: ${safeRes.name}`);
       // Keep sheet state as user left it so adjusting pin stays smooth (v127)
     }
 
@@ -3173,6 +3201,9 @@
 // Extra options removed per user request
 
       if (state.paxTo) {
+        const _nowMsRes = Date.now();
+        if (state.paxFrom && state.paxFrom._resolving && (!state.paxFrom._resolvingSince || _nowMsRes - state.paxFrom._resolvingSince > 3000)) state.paxFrom._resolving = false;
+        if (state.paxTo && state.paxTo._resolving && (!state.paxTo._resolvingSince || _nowMsRes - state.paxTo._resolvingSince > 3000)) state.paxTo._resolving = false;
         const _isResolvingPts = Boolean((state.paxFrom && state.paxFrom._resolving) || (state.paxTo && state.paxTo._resolving));
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
         const _brText = m.badRoadApplied ? `${/^[🟡🔴🚧]/u.test(m.badRoadReason) ? m.badRoadReason.replace(/^([🟡🔴🚧])\s*/u, '$1 погана дорога ') : '🚧 погана дорога'} (+${m.badRoadSurcharge} ₴)` : '';
