@@ -685,16 +685,9 @@
       { id: 'ukr_babyn', name: 'Укрпошта 35431, с. Бабин', address: 'вул. Незалежності, 7, с. Бабин', lat: 50.602955, lng: 26.524462, isLocal: false },
       { id: 'np_zarichne', name: 'Нова Пошта №1, с. Зарічне', address: 'вул. Шевченка, 17, с. Зарічне', lat: 50.552871, lng: 26.541269, isLocal: false },
       { id: 'brick_factory', name: 'Гощанський цегельний завод', address: 'вул. Наливайка, 102а, Гоща', lat: 50.589915, lng: 26.709001, isLocal: false },
-      { id: 'tesiv', name: 'с. Тесів', address: 'Острозька громада (~11 км)', lat: 50.50472, lng: 26.62944, isLocal: false },
-      { id: 'khriniv', name: 'с. Хрінів', address: 'Острозька громада (~10 км)', lat: 50.51250, lng: 26.63639, isLocal: false },
-      { id: 'v_mezhyrichi', name: 'с. Великі Межирічі', address: 'Великомежиріцька громада (~15 км)', lat: 50.65667, lng: 26.86472, isLocal: false },
-      { id: 'nevirkiv', name: 'с. Невірків', address: 'Великомежиріцька громада (~17 км)', lat: 50.70528, lng: 26.83944, isLocal: false },
-      { id: 'samostrily', name: 'с. Самостріли', address: 'Корецька громада (~17 км)', lat: 50.60611, lng: 26.91861, isLocal: false },
-      { id: 'koryst', name: 'с. Користь', address: 'Корецька громада (~23 км)', lat: 50.60583, lng: 26.99750, isLocal: false },
-      { id: 'bila_krynytsia', name: 'с. Біла Криниця', address: 'Білокриницька громада (~20 км)', lat: 50.60472, lng: 26.38694, isLocal: false },
-      { id: 'ozhenyn', name: 'с. Оженин (ст. Острог)', address: 'Острозька громада (~22 км)', lat: 50.43694, lng: 26.49389, isLocal: false },
-      { id: 'ostroh', name: 'м. Острог', address: 'Рівненський район (~32 км)', lat: 50.32917, lng: 26.51972, isLocal: false },
-      { id: 'zdolbuniv', name: 'м. Здолбунів', address: 'Рівненський район (~31 км)', lat: 50.52806, lng: 26.25722, isLocal: false },
+      { id: 'np_v_mezhyrichi', name: 'Нова Пошта №1, с. Великі Межирічі', address: 'вул. Гагаріна, 30а, с. Великі Межирічі', lat: 50.653452, lng: 26.862495, isLocal: false },
+      { id: 'np_nevirkiv', name: 'Нова Пошта №1, с. Невірків', address: 'вул. Грушевського, 5, с. Невірків', lat: 50.692416, lng: 26.832695, isLocal: false },
+      { id: 'np_shchekychyn', name: 'Нова Пошта №1, с. Щекичин', address: 'вул. Центральна, 38а, с. Щекичин', lat: 50.712148, lng: 26.884421, isLocal: false },
 
       { id: 'symoniv', name: 'с. Симонів', address: 'Гощанська громада', lat: 50.56889, lng: 26.63944, isLocal: false },
       { id: 'kurozvany', name: 'с. Курозвани', address: 'Гощанська громада', lat: 50.56972, lng: 26.74306, isLocal: false },
@@ -2337,7 +2330,7 @@
       const qNow = ((modalOpen ? document.getElementById(target === 'from' ? 'modalFromInput' : 'modalToInput')?.value : document.getElementById(target === 'from' ? 'paxFromInput' : 'paxToInput')?.value) || '').trim();
       const gmLink = qNow.length >= 2 ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(qNow + ' Гоща Рівненська')}" target="_blank" rel="noopener noreferrer" class="w-full text-left px-3.5 py-2.5 bg-slate-50 hover:bg-blue-50 text-xs font-bold text-blue-700 flex items-center justify-between"><span>🔍 Немає в списку? Знайти «${qNow}» у Google Картах</span><span>↗</span></a>` : '';
       if (!items || items.length === 0) {
-        box.innerHTML = '<div class="px-3.5 py-3 text-xs text-slate-500">Не знайдено в базі — натисніть «✅ Готово», щоб залишити як власну адресу, або пошукайте у Google Картах:</div>' + gmLink;
+        box.innerHTML = '<div class="px-3.5 py-3 text-xs text-slate-500">Не знайдено в базі — натисніть «✅ Підтвердити маршрут», щоб залишити як власну адресу, або пошукайте у Google Картах:</div>' + gmLink;
         box.classList.remove('hidden');
         return;
       }
@@ -2915,16 +2908,9 @@
       ukr_babyn: 'укрпошта пошта 35431 бабин незалежності 7',
       np_zarichne: 'нп нова пошта зарічне шевченка 17',
       brick_factory: 'цегельний завод цегла кирпичний наливайка 102а',
-      tesiv: 'тесів тесов острог',
-      khriniv: 'хрінів хрінов тесів',
-      v_mezhyrichi: 'великі межирічі межирічі межирич',
-      nevirkiv: 'невірків невірков межирічі',
-      samostrily: 'самостріли самострели корець',
-      koryst: 'користь корець траса',
-      bila_krynytsia: 'біла криниця белая рівне траса',
-      ozhenyn: 'оженин оженіне вокзал станція острог',
-      ostroh: 'острог академія місто',
-      zdolbuniv: 'здолбунів здолбунов вокзал місто',
+      np_v_mezhyrichi: 'великі межирічі мижирічі межиричи нп нова пошта гагаріна 30а 46334 поштомат',
+      np_nevirkiv: 'невірків неверков нп нова пошта грушевського 5',
+      np_shchekychyn: 'щекичин нп нова пошта центральна 38а',
       bus: 'автостанція автовокзал вокзал авт маршрутки автобус',
       hospital: 'лікарня црл поліклініка мед швидка доктор',
       rada: 'селищна рада міськрада цнап виконком',
@@ -3056,14 +3042,14 @@
     async function fetchRemoteGeoCandidates(q) {
       const normQ = normalizeGeoQuery(q);
       const out = [];
-      const photonP = fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(normQ)}&lat=50.59867&lon=26.67517&limit=15`)
+      const photonP = fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(normQ)}&lat=50.59867&lon=26.67517&limit=10`)
         .then(r => r.json())
         .then(d => (d && Array.isArray(d.features) ? d.features : []).map((f, i) => {
           const coords = (f.geometry && f.geometry.coordinates) || [0, 0];
           const lng = parseFloat(coords[0]), lat = parseFloat(coords[1]);
           const pr = f.properties || {};
           if (pr.countrycode && pr.countrycode !== 'UA') return null;
-          if (haversineKm(lat, lng, 50.59867, 26.67517) > 45) return null;
+          if (haversineKm(lat, lng, 50.59867, 26.67517) > 95) return null;
           const poi = pr.name && pr.name !== pr.street ? pr.name : '';
           const st = [pr.street, pr.housenumber].filter(Boolean).join(', ');
           const loc = pr.city || pr.town || pr.village || pr.district || '';
@@ -3079,8 +3065,8 @@
         .catch(() => []);
       const nomP = (async () => {
         try {
-          const u1 = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&extratags=1&limit=12&countrycodes=ua&bounded=0&viewbox=26.10,50.96,27.25,50.24&accept-language=uk&q=${encodeURIComponent(normQ)}`;
-          const u2 = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&extratags=1&limit=10&countrycodes=ua&bounded=0&viewbox=26.10,50.96,27.25,50.24&accept-language=uk&q=${encodeURIComponent(normQ + ', Рівненська область')}`;
+          const u1 = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&extratags=1&limit=8&countrycodes=ua&viewbox=26.10,50.85,27.25,50.30&accept-language=uk&q=${encodeURIComponent(normQ)}`;
+          const u2 = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&extratags=1&limit=6&countrycodes=ua&viewbox=26.10,50.85,27.25,50.30&accept-language=uk&q=${encodeURIComponent(normQ + ', Рівненська область')}`;
           const [d1, d2] = await Promise.all([
             fetch(u1).then(r => r.json()).catch(() => []),
             fetch(u2).then(r => r.json()).catch(() => [])
@@ -3088,7 +3074,7 @@
           const data = [...(Array.isArray(d1) ? d1 : []), ...(Array.isArray(d2) ? d2 : [])];
           return data.map((d, i) => {
             const lat = parseFloat(d.lat), lng = parseFloat(d.lon);
-            if (!lat || !lng || haversineKm(lat, lng, 50.59867, 26.67517) > 45) return null;
+            if (!lat || !lng || haversineKm(lat, lng, 50.59867, 26.67517) > 95) return null;
             const a = d.address || {};
             const poi = (d.namedetails && (d.namedetails['name:uk'] || d.namedetails.name)) || d.name || '';
             const st = [a.road, a.house_number].filter(Boolean).join(', ');
@@ -3106,12 +3092,12 @@
           }).filter(Boolean);
         } catch (e) { return []; }
       })();
-      const arcP = fetch(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine=${encodeURIComponent(normQ)}&location=26.67517,50.59867&distance=45000&countryCode=UKR&langCode=uk&maxLocations=12`)
+      const arcP = fetch(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine=${encodeURIComponent(normQ)}&location=26.67517,50.59867&distance=100000&countryCode=UKR&langCode=uk&maxLocations=8`)
         .then(r => r.json())
         .then(d => (d && Array.isArray(d.candidates) ? d.candidates : []).map((c, i) => {
           const loc = c.location || {};
           const lat = parseFloat(loc.y), lng = parseFloat(loc.x);
-          if (!lat || !lng || haversineKm(lat, lng, 50.59867, 26.67517) > 45) return null;
+          if (!lat || !lng || haversineKm(lat, lng, 50.59867, 26.67517) > 95) return null;
           const addr = String(c.address || q).replace(/,\s*UKR$/i, '').replace(/,\s*Україна$/i, '');
           const parts = addr.split(',').map(s => s.trim()).filter(Boolean);
           return {
