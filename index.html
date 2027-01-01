@@ -2230,6 +2230,7 @@
 
     async function reverseGeocodeName(lat, lng) {
       const nearest = findNearestPlace(lat, lng);
+      // v162: Always try Nominatim first for exact street/house instead of snapping to a shop/post office within 180m
       let rtm = null;
       try {
         const rctrl = new AbortController();
