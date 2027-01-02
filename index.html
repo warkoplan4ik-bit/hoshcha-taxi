@@ -29,6 +29,7 @@
     }
     .pin-from { background: #10b981; }
     .pin-to { background: #f59e0b; }
+    .pin-stop { background: #7c3aed; color: #ffffff; }
     .pin-car { background: #0f172a; }
     .gps-pulse {
       width: 18px; height: 18px; border-radius: 9999px;
@@ -199,6 +200,7 @@
             <span class="text-xs font-bold text-slate-600">Точка:</span>
             <button id="btnMapPickFrom" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300">А</button>
             <button id="btnMapPickTo" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-amber-500 text-slate-950 border-amber-500">Б</button>
+            <button id="btnMapPickStop" type="button" class="px-2 py-1 rounded-lg text-xs font-bold border transition bg-white text-violet-700 border-violet-300">+В</button>
             <button id="btnMapEditAddr" type="button" onclick="resetRouteFromPicker()" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-slate-900 hover:bg-slate-800 text-white border-slate-900 flex items-center gap-1 shrink-0 active:scale-[0.98]"><span>✏️</span><span>Змінити</span></button>
           </div>
           <button id="btnFitRoute" type="button" onclick="fitFullRouteOnMap()" class="hidden px-2.5 py-1.5 rounded-2xl bg-slate-900/95 hover:bg-slate-800 text-white text-xs font-extrabold shadow-lg border border-white/15 pointer-events-auto shrink-0 flex items-center gap-1 transition">
@@ -434,6 +436,8 @@
             <div class="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-black flex items-center justify-center shadow-sm ring-2 ring-emerald-200">А</div>
             <div class="flex-1 w-[2px] my-1 border-l-2 border-dashed border-slate-300"></div>
             <div class="w-6 h-6 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black flex items-center justify-center shadow-sm ring-2 ring-amber-200">Б</div>
+            <div id="modalStopSpineLine" class="hidden flex-1 w-[2px] my-1 border-l-2 border-dashed border-violet-300"></div>
+            <div id="modalStopSpineDot" class="hidden w-6 h-6 rounded-full bg-violet-600 text-white text-[11px] font-black flex items-center justify-center shadow-sm ring-2 ring-violet-200">В</div>
           </div>
 
           <!-- Two Clean Input Rows -->
@@ -451,22 +455,33 @@
               <input id="modalToInput" type="text" autocomplete="off" placeholder="Вулиця, заклад або село..." class="w-full pr-8 py-1.5 bg-transparent text-sm font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400 outline-none" />
               <button type="button" onclick="clearModalInput('to')" aria-label="Очистити точку Б" class="absolute right-0 bottom-1 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold flex items-center justify-center transition">✕</button>
             </div>
+            <div id="modalStopRow" class="hidden relative pt-2 mt-2 border-t border-violet-100">
+              <label for="modalStopInput" class="block text-[10px] font-extrabold uppercase tracking-wider text-violet-700 mb-0.5">2-га точка (В)</label>
+              <input id="modalStopInput" type="text" autocomplete="off" placeholder="Додаткова зупинка або адреса..." class="w-full pr-8 py-1.5 bg-transparent text-sm font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400 outline-none" />
+              <button type="button" onclick="clearModalInput('stop')" aria-label="Прибрати точку В" class="absolute right-0 bottom-1 w-6 h-6 rounded-full bg-violet-100 hover:bg-violet-200 text-violet-700 text-[11px] font-bold flex items-center justify-center transition">✕</button>
+            </div>
           </div>
 
-          <!-- Swap A ↔ B -->
-          <button type="button" onclick="swapModalRoute()" title="Поміняти А і Б місцями" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 text-sm font-black flex items-center justify-center shrink-0 active:scale-95 transition">⇅</button>
+          <!-- Swap A ↔ B + Add В -->
+          <div class="flex flex-col gap-1.5 shrink-0">
+            <button type="button" onclick="swapModalRoute()" title="Поміняти А і Б місцями" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 text-sm font-black flex items-center justify-center active:scale-95 transition">⇅</button>
+            <button type="button" id="btnModalAddStop" onclick="toggleModalStopRow(true)" title="Додати 2-гу точку (В)" class="w-9 h-7 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-300 text-[11px] font-black flex items-center justify-center active:scale-95 transition">+В</button>
+          </div>
         </div>
 
         <!-- Smart Quick-Action Pills -->
-        <div class="grid grid-cols-3 gap-1.5">
-          <button type="button" onclick="useGpsFromModal()" class="py-2 px-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-[11px] font-extrabold shadow-sm flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap">
-            <span>📍</span><span>Моє GPS</span>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="useGpsFromModal()" class="py-2 px-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-[11px] font-extrabold shadow-sm flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap">
+            <span>📍</span><span>GPS</span>
           </button>
-          <button type="button" onclick="pickOnMapFromModal('from')" class="py-2 px-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300/90 text-[11px] font-extrabold shadow-sm flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap">
-            <span>🗺️</span><span>А на мапі</span>
+          <button type="button" onclick="pickOnMapFromModal('from')" class="py-2 px-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300/90 text-[11px] font-extrabold shadow-sm flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap">
+            <span>🗺️</span><span>А</span>
           </button>
-          <button type="button" onclick="pickOnMapFromModal('to')" class="py-2 px-2 rounded-xl bg-white hover:bg-amber-50 text-amber-800 border border-amber-300/90 text-[11px] font-extrabold shadow-sm flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap">
-            <span>🗺️</span><span>Б на мапі</span>
+          <button type="button" onclick="pickOnMapFromModal('to')" class="py-2 px-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-800 border border-amber-300/90 text-[11px] font-extrabold shadow-sm flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap">
+            <span>🗺️</span><span>Б</span>
+          </button>
+          <button type="button" onclick="pickOnMapFromModal('stop')" class="py-2 px-1.5 rounded-xl bg-white hover:bg-violet-50 text-violet-800 border border-violet-300/90 text-[11px] font-extrabold shadow-sm flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap">
+            <span>🗺️</span><span>В</span>
           </button>
         </div>
 
@@ -786,6 +801,7 @@
       gpsPos: null,
       paxFrom: null,
       paxTo: null,
+      paxStop: null,
       paxPinTarget: 'to',
       paxExtras: [],
       myOrderId: null,
@@ -1048,10 +1064,14 @@
 
     function computeMetrics(from, to, extras) {
       if (!from || !to) return { roadKm: 0, isLocalOnly: true, rate: Number(state.driverConfig.localRate), price: 0, etaMin: 0 };
-      const straight = haversineKm(from.lat, from.lng, to.lat, to.lng);
+      const _stPt = state.paxStop || null;
+      const straight = _stPt
+        ? (haversineKm(from.lat, from.lng, to.lat, to.lng) + haversineKm(to.lat, to.lng, _stPt.lat, _stPt.lng))
+        : haversineKm(from.lat, from.lng, to.lat, to.lng);
       const fallbackKm = Math.max(0.8, Math.round(straight * 1.25 * 10) / 10);
       const roadKm = state.osrmKm !== null ? Math.max(0.8, state.osrmKm) : fallbackKm;
-      const isLocalOnly = Boolean(from.isLocal && to.isLocal && roadKm <= 4.5);
+      const _localKmCap = _stPt ? 7.5 : 4.5;
+      const isLocalOnly = Boolean(from.isLocal && to.isLocal && (!_stPt || _stPt.isLocal) && roadKm <= _localKmCap);
       const rate = isLocalOnly ? Number(state.driverConfig.localRate) : Number(state.driverConfig.intercityRate);
       const extSum = extras.reduce((s, id) => {
         const o = EXTRA_OPTIONS.find(x => x.id === id);
@@ -1348,12 +1368,6 @@
     }
 
     async function fetchValhallaRoutes(f, t, signal) {
-      const airKm = haversineKm(f.lat, f.lng, t.lat, t.lng);
-      if (airKm > 15) {
-        // Intercity routes (e.g., Netishyn, Ostroh, Rivne): prefer direct roads over huge unpaved-avoid detours
-        const anyRoad = await queryValhalla(f, t, signal, false);
-        return anyRoad;
-      }
       const [paved, anyRoad] = await Promise.all([
         queryValhalla(f, t, signal, true),
         queryValhalla(f, t, signal, false)
@@ -1559,6 +1573,40 @@
       state.routeAlternatives = [];
       state.selectedRouteIdx = 0;
       try {
+        const stopPt = state.paxStop || null;
+        if (stopPt) {
+          if (window.__osrmCtrl) { try { window.__osrmCtrl.abort(); } catch (e) {} }
+          const ctrl = new AbortController();
+          window.__osrmCtrl = ctrl;
+          const tm = setTimeout(() => ctrl.abort(), 4500);
+          const cp = `${f.lng},${f.lat};${t.lng},${t.lat};${stopPt.lng},${stopPt.lat}?overview=full&geometries=geojson&alternatives=false&steps=false`;
+          const d = await Promise.any([
+            `https://router.project-osrm.org/route/v1/driving/${cp}`,
+            `https://routing.openstreetmap.de/routed-car/route/v1/driving/${cp}`
+          ].map(u => fetch(u, { signal: ctrl.signal }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => { if (!j || !Array.isArray(j.routes) || !j.routes.length) throw new Error('empty'); return j; }))).catch(() => null);
+          clearTimeout(tm);
+          if (window.__osrmCtrl !== ctrl) return;
+          if (d && d.routes && d.routes[0]) {
+            const rt = d.routes[0];
+            const km = Math.round((rt.distance / 1000) * 10) / 10;
+            const min = Math.max(1, Math.round(rt.duration / 60));
+            const coords = (rt.geometry && Array.isArray(rt.geometry.coordinates))
+              ? rt.geometry.coordinates.map(c => [c[1], c[0]])
+              : [[f.lat, f.lng], [t.lat, t.lng], [stopPt.lat, stopPt.lng]];
+            state.routeAlternatives = [{ km, min, coords, label: 'А → Б → В' }];
+            state.selectedRouteIdx = 0;
+            state.osrmKm = km;
+            state.osrmMin = min;
+            state.osrmRouteCoords = coords;
+          } else {
+            state.osrmRouteCoords = [[f.lat, f.lng], [t.lat, t.lng], [stopPt.lat, stopPt.lng]];
+            state.osrmKm = Math.round((haversineKm(f.lat, f.lng, t.lat, t.lng) + haversineKm(t.lat, t.lng, stopPt.lat, stopPt.lng)) * 1.25 * 10) / 10;
+            state.osrmMin = Math.max(2, Math.round(state.osrmKm * 1.7));
+          }
+          renderRouteChoiceBar();
+          renderUI(false);
+          return;
+        }
         const customWps = getCustomWaypointsForTrip(f, t);
         if (!customWps.length) {
           const gmRoutes = await fetchGoogleDirections(f, t);
@@ -1608,7 +1656,7 @@
         const tm = setTimeout(() => ctrl.abort(), 3800);
         const pinOnBad = customWps.length > 0 && (isPinOnBadRoadLine(t) || isPinOnBadRoadLine(f));
         const routePts = customWps.length ? [f, ...customWps, t] : [f, t];
-        const coordsPart = routePts.map(p => `${p.lng},${p.lat}`).join(';') + `?overview=full&geometries=geojson&alternatives=${customWps.length ? 'false' : 'true'}&steps=true`;
+        const coordsPart = routePts.map(p => `${p.lng},${p.lat}`).join(';') + `?overview=${customWps.length ? 'full' : 'simplified'}&geometries=geojson&alternatives=${customWps.length ? 'false' : 'true'}&steps=true`;
         const fetchOsrmPair = (cp) => Promise.any([
           `https://router.project-osrm.org/route/v1/driving/${cp}`,
           `https://routing.openstreetmap.de/routed-car/route/v1/driving/${cp}`
@@ -1680,7 +1728,7 @@
             let pen = 0;
             try { pen = calcPen(analyzeRouteBadRoadZones(r.coords)); } catch (e) {}
             return { r, pen, km: r.km || 999 };
-          }).filter(x => x.km <= (minKm > 15 ? Math.min(minKm * 1.18, minKm + 6.0) : Math.max(minKm * 1.22, minKm + 1.5)));
+          }).filter(x => x.km <= Math.max(minKm * 1.35, minKm + 2.0));
           if (scoredC.length > 0) {
             scoredC.sort((a, b) => (a.pen - b.pen) || (a.km - b.km));
             chosen = scoredC[0].r;
@@ -1710,7 +1758,7 @@
                 const bypassRoutes = await queryValhalla(f, t, bpCtrl.signal, false, excludePts);
                 clearTimeout(bpTm);
                 if (window.__osrmCtrl !== ctrl) return;
-                const maxBypassKm = chosen.km > 15 ? Math.min(chosen.km * 1.18, chosen.km + 5.0) : Math.max(chosen.km * 1.28, chosen.km + 2.0);
+                const maxBypassKm = Math.max(chosen.km * 1.45, chosen.km + 2.5);
                 let bestBypass = null;
                 for (const alt of bypassRoutes) {
                   if (!alt || !alt.coords || alt.km > maxBypassKm) continue;
@@ -2273,6 +2321,7 @@
       const fallbackRes = { name: isInHoshcha ? 'Точка в Гощі' : 'Точка на мапі', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', settlement: '' };
       const pt = { id: tempId, name: 'Визначаємо адресу...', address: isInHoshcha ? 'смт Гоща' : 'Рівненський район', lat, lng, isLocal: isInHoshcha, _resolving: true, _resolvingSince: Date.now() };
       if (target === 'from') { state.paxFrom = pt; if (!state.paxTo) state.paxPinTarget = 'to'; }
+      else if (target === 'stop') { state.paxStop = pt; }
       else { state.paxTo = pt; }
       triggerPaxVibration(18); try { unlockPaxAudio(); playPaxSound('tap'); } catch (e) {}
       fetchOsrmRoute();
@@ -2303,6 +2352,11 @@
           state.paxTo.osmVillage = safeRes.settlement || '';
           state.paxTo._resolving = false;
           if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxTo.isLocal = false;
+        } else if (target === 'stop' && state.paxStop && state.paxStop.id === tempId) {
+          state.paxStop.name = safeRes.name; state.paxStop.address = safeRes.address || fallbackRes.address;
+          state.paxStop.osmVillage = safeRes.settlement || '';
+          state.paxStop._resolving = false;
+          if (hasVillageInRes && haversineKm(lat, lng, 50.59867, 26.67517) > 1.75) state.paxStop.isLocal = false;
         }
       } catch (e) {
       } finally {
@@ -2313,13 +2367,14 @@
         }
         renderUI(false);
       }
-      showToast(`${target === 'from' ? 'Точка А' : 'Точка Б'}: ${safeRes.name}`);
+      showToast(`${target === 'from' ? 'Точка А' : (target === 'stop' ? 'Точка В (2-га зупинка)' : 'Точка Б')}: ${safeRes.name}`);
       // Keep sheet state as user left it so adjusting pin stays smooth (v127)
     }
 
-    let searchCandidates = { from: [], to: [] };
+    let searchCandidates = { from: [], to: [], stop: [] };
 
     function closeSuggestions(target) {
+      if (target === 'stop') return;
       const box = document.getElementById(target === 'from' ? 'fromSuggestions' : 'toSuggestions');
       if (box) box.classList.add('hidden');
     }
@@ -2330,10 +2385,10 @@
       const modalOpen = !document.getElementById('addressSearchModal')?.classList.contains('hidden');
       const box = (modalOpen && modalBox) ? modalBox : document.getElementById(target === 'from' ? 'fromSuggestions' : 'toSuggestions');
       if (!box) return;
-      const qNow = ((modalOpen ? document.getElementById(target === 'from' ? 'modalFromInput' : 'modalToInput')?.value : document.getElementById(target === 'from' ? 'paxFromInput' : 'paxToInput')?.value) || '').trim();
+      const qNow = ((modalOpen ? document.getElementById(target === 'from' ? 'modalFromInput' : (target === 'stop' ? 'modalStopInput' : 'modalToInput'))?.value : document.getElementById(target === 'from' ? 'paxFromInput' : 'paxToInput')?.value) || '').trim();
       const gmLink = qNow.length >= 2 ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(qNow + ' Гоща Рівненська')}" target="_blank" rel="noopener noreferrer" class="w-full text-left px-3.5 py-2.5 bg-slate-50 hover:bg-blue-50 text-xs font-bold text-blue-700 flex items-center justify-between"><span>🔍 Немає в списку? Знайти «${qNow}» у Google Картах</span><span>↗</span></a>` : '';
       if (!items || items.length === 0) {
-        box.innerHTML = '<div class="px-3.5 py-3 text-xs text-slate-500">Не знайдено в базі — натисніть «✅ Готово», щоб залишити як власну адресу, або пошукайте у Google Картах:</div>' + gmLink;
+        box.innerHTML = '<div class="px-3.5 py-3 text-xs text-slate-500">Не знайдено в базі — натисніть «✅ Підтвердити маршрут», щоб залишити як власну адресу, або пошукайте у Google Картах:</div>' + gmLink;
         box.classList.remove('hidden');
         return;
       }
@@ -2533,12 +2588,20 @@
       const ti = document.getElementById('paxToInput');
       let toastMsg = 'Оберіть точку А на мапі або кнопкою нижче';
 
-      if (state.paxPinTarget === 'from' && state.paxFrom) {
+      if (state.paxPinTarget === 'stop' && state.paxStop) {
+        state.paxStop = null;
+        state.paxPinTarget = 'to';
+        toastMsg = '2-гу точку (В) прибрано';
+      } else if (state.paxPinTarget === 'from' && state.paxFrom) {
         // User explicitly selected A -> clear only A (keep B) for ordering for someone else
         state.paxFrom = null;
         state.paxPinTarget = 'from';
         if (fi) fi.value = '';
         toastMsg = 'Точку А скинуто — оберіть місце посадки';
+      } else if (state.paxStop) {
+        state.paxStop = null;
+        state.paxPinTarget = 'to';
+        toastMsg = '2-гу точку (В) прибрано • ще раз «Змінити», щоб змінити Б';
       } else if (state.paxTo) {
         // Default 1st tap -> keep A, clear only B + route/price/payment
         state.paxTo = null;
@@ -2583,16 +2646,46 @@
       if (typeof showToast === 'function') showToast(toastMsg, 'info');
     };
 
+    window.toggleModalStopRow = function(show) {
+      const row = document.getElementById('modalStopRow');
+      const sl = document.getElementById('modalStopSpineLine');
+      const sd = document.getElementById('modalStopSpineDot');
+      const btn = document.getElementById('btnModalAddStop');
+      const ms = document.getElementById('modalStopInput');
+      if (row) row.classList.toggle('hidden', !show);
+      if (sl) sl.classList.toggle('hidden', !show);
+      if (sd) sd.classList.toggle('hidden', !show);
+      if (btn) btn.classList.toggle('hidden', show);
+      if (show && ms) {
+        window.__modalSearchTarget = 'stop';
+        setTimeout(() => ms.focus(), 40);
+        if (typeof renderModalQuickList === 'function') renderModalQuickList('stop');
+      }
+    };
     window.openAddressSearchModal = function(target) {
       window.__modalSearchTarget = target || 'to';
       const m = document.getElementById('addressSearchModal');
       const mf = document.getElementById('modalFromInput');
       const mt = document.getElementById('modalToInput');
+      const ms = document.getElementById('modalStopInput');
       if (!m || !mf || !mt) return;
       mf.value = state.paxFrom ? state.paxFrom.name : (document.getElementById('paxFromInput').value || '');
       mt.value = state.paxTo ? state.paxTo.name : (document.getElementById('paxToInput').value || '');
+      if (ms) ms.value = state.paxStop ? state.paxStop.name : '';
+      const showStop = Boolean(state.paxStop || window.__modalSearchTarget === 'stop');
+      window.toggleModalStopRow(false);
+      if (showStop) {
+        const row = document.getElementById('modalStopRow');
+        const sl = document.getElementById('modalStopSpineLine');
+        const sd = document.getElementById('modalStopSpineDot');
+        const btn = document.getElementById('btnModalAddStop');
+        if (row) row.classList.remove('hidden');
+        if (sl) sl.classList.remove('hidden');
+        if (sd) sd.classList.remove('hidden');
+        if (btn) btn.classList.add('hidden');
+      }
       m.classList.remove('hidden');
-      const activeInp = window.__modalSearchTarget === 'from' ? mf : mt;
+      const activeInp = window.__modalSearchTarget === 'from' ? mf : (window.__modalSearchTarget === 'stop' && ms ? ms : mt);
       setTimeout(() => {
         activeInp.focus();
         activeInp.setSelectionRange(activeInp.value.length, activeInp.value.length);
@@ -2608,6 +2701,17 @@
       if (m) m.classList.add('hidden');
     };
     window.clearModalInput = function(target) {
+      if (target === 'stop') {
+        state.paxStop = null;
+        const ms = document.getElementById('modalStopInput');
+        if (ms) ms.value = '';
+        window.toggleModalStopRow(false);
+        window.__modalSearchTarget = 'to';
+        if (state.paxFrom && state.paxTo && typeof fetchOsrmRoute === 'function') fetchOsrmRoute();
+        renderModalQuickList('to');
+        renderUI(false);
+        return;
+      }
       const inp = document.getElementById(target === 'from' ? 'modalFromInput' : 'modalToInput');
       if (target === 'from') state.paxFrom = null; else state.paxTo = null;
       if (inp) { inp.value = ''; inp.focus(); }
@@ -2721,7 +2825,7 @@
       state.paxPinTarget = target;
       setSheetMinimized(true);
       renderUI(false);
-      showToast(target === 'from' ? 'Наведіть мапу на точку А' : 'Наведіть мапу на точку Б');
+      showToast(target === 'from' ? 'Наведіть мапу на точку А' : (target === 'stop' ? 'Наведіть мапу на 2-гу точку (В)' : 'Наведіть мапу на точку Б'));
     };
     window.confirmCustomTextFromModal = function() {
       const mfVal = (document.getElementById('modalFromInput')?.value || '').trim();
@@ -2731,6 +2835,10 @@
       }
       if (mtVal && (!state.paxTo || state.paxTo.name !== mtVal)) {
         state.paxTo = { id: 'cust_t_' + Date.now(), name: mtVal, address: 'Власна адреса', lat: 50.59867, lng: 26.67517, isLocal: /гоща/i.test(mtVal) };
+      }
+      const msVal = (document.getElementById('modalStopInput')?.value || '').trim();
+      if (msVal && (!state.paxStop || state.paxStop.name !== msVal)) {
+        state.paxStop = { id: 'cust_s_' + Date.now(), name: msVal, address: 'Власна адреса', lat: 50.59867, lng: 26.67517, isLocal: /гоща/i.test(msVal) };
       }
       closeAddressSearchModal();
       fetchOsrmRoute();
@@ -2764,7 +2872,7 @@
           : 'mcat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-400 shrink-0 transition';
       });
       const tgt = window.__modalSearchTarget || 'to';
-      const inp = document.getElementById(tgt === 'from' ? 'modalFromInput' : 'modalToInput');
+      const inp = document.getElementById(tgt === 'from' ? 'modalFromInput' : (tgt === 'stop' ? 'modalStopInput' : 'modalToInput'));
       if (inp && inp.value.trim().length >= 2 && window.__modalCatFilter === 'all') {
         searchAddress(inp.value, tgt, true);
       } else {
@@ -2851,6 +2959,8 @@
       }
       if (target === 'to') {
         showToast(`Обрано ${point.name} — уточніть точку Б на мапі`);
+      } else if (target === 'stop') {
+        showToast(`2-га точка (В): ${point.name}`);
       } else {
         showToast(`Обрано: ${point.name}`);
       }
@@ -2875,6 +2985,11 @@
           fetchOsrmRoute(); renderUI(false);
           return;
         }
+      } else if (target === 'stop') {
+        state.paxStop = { ...item };
+        state.paxPinTarget = 'stop';
+        const ms = document.getElementById('modalStopInput');
+        if (ms) ms.value = item.name;
       } else {
         state.paxTo = { ...item };
         state.paxPinTarget = 'to';
@@ -3385,6 +3500,10 @@
         const mB = L.marker([state.paxTo.lat, state.paxTo.lng], { icon: createPinIcon('Б', 'pin-to'), draggable: canDragPins }).bindPopup(`<b>Куди:</b> ${state.paxTo.name}`).addTo(paxLayer);
         if (canDragPins) mB.on('dragend', (ev) => { const ll = ev.target.getLatLng(); pickMapPoint(ll.lat, ll.lng, 'to'); });
       }
+      if (state.paxStop) {
+        const mC = L.marker([state.paxStop.lat, state.paxStop.lng], { icon: createPinIcon('В', 'pin-stop'), draggable: canDragPins }).bindPopup(`<b>2-га точка (В):</b> ${state.paxStop.name}`).addTo(paxLayer);
+        if (canDragPins) mC.on('dragend', (ev) => { const ll = ev.target.getLatLng(); pickMapPoint(ll.lat, ll.lng, 'stop'); });
+      }
       if (state.paxFrom && state.paxTo) {
 
         const pts = state.osrmRouteCoords || [[state.paxFrom.lat, state.paxFrom.lng], [state.paxTo.lat, state.paxTo.lng]];
@@ -3509,17 +3628,28 @@
       const fitBtn = document.getElementById('btnFitRoute');
       if (fitBtn) fitBtn.classList.toggle('hidden', !(state.paxFrom && state.paxTo));
       const isFrom = state.paxPinTarget === 'from';
+      const isStop = state.paxPinTarget === 'stop';
+      const isTo = !isFrom && !isStop;
       // btnPinModeFrom / btnPinModeTo stay hidden
       document.getElementById('btnMapPickFrom').className = isFrom ? 'px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-emerald-500 text-slate-950 border-emerald-500' : 'px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300';
-      document.getElementById('btnMapPickTo').className = !isFrom ? 'px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-amber-500 text-slate-950 border-amber-500' : 'px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300';
-      document.getElementById('quickTargetLabel').textContent = isFrom ? 'для точки А' : 'для точки Б';
+      document.getElementById('btnMapPickTo').className = isTo ? 'px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-amber-500 text-slate-950 border-amber-500' : 'px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300';
+      const stopBtnEl = document.getElementById('btnMapPickStop');
+      if (stopBtnEl) {
+        stopBtnEl.textContent = state.paxStop ? 'В' : '+В';
+        stopBtnEl.className = isStop
+          ? 'px-2 py-1 rounded-lg text-xs font-bold border transition bg-violet-600 text-white border-violet-600'
+          : (state.paxStop
+              ? 'px-2 py-1 rounded-lg text-xs font-bold border transition bg-violet-100 text-violet-800 border-violet-300'
+              : 'px-2 py-1 rounded-lg text-xs font-bold border transition bg-white text-violet-700 border-violet-300');
+      }
+      document.getElementById('quickTargetLabel').textContent = isFrom ? 'для точки А' : (isStop ? 'для точки В' : 'для точки Б');
       const cPin = document.getElementById('boltCenterPin');
       const cBadge = document.getElementById('boltCenterBadge');
       const cBtn = document.getElementById('btnConfirmCenterPin');
-      const targetAlreadySet = isFrom ? Boolean(state.paxFrom) : Boolean(state.paxTo);
+      const targetAlreadySet = isFrom ? Boolean(state.paxFrom) : (isStop ? Boolean(state.paxStop) : Boolean(state.paxTo));
       if (cBtn) {
         cBtn.parentElement.classList.toggle('hidden', targetAlreadySet || Boolean(state.myOrder));
-        cBtn.textContent = isFrom ? '📍 Оберіть точку А на мапі' : '📍 Оберіть точку Б на мапі';
+        cBtn.textContent = isFrom ? '📍 Оберіть точку А на мапі' : (isStop ? '📍 Оберіть 2-гу точку (В) на мапі' : '📍 Оберіть точку Б на мапі');
       }
 
       const homeRow = document.getElementById('homeQuickChipRow');
@@ -3539,10 +3669,12 @@
         const _nowMsRes = Date.now();
         if (state.paxFrom && state.paxFrom._resolving && (!state.paxFrom._resolvingSince || _nowMsRes - state.paxFrom._resolvingSince > 3000)) state.paxFrom._resolving = false;
         if (state.paxTo && state.paxTo._resolving && (!state.paxTo._resolvingSince || _nowMsRes - state.paxTo._resolvingSince > 3000)) state.paxTo._resolving = false;
-        const _isResolvingPts = Boolean((state.paxFrom && state.paxFrom._resolving) || (state.paxTo && state.paxTo._resolving));
+        if (state.paxStop && state.paxStop._resolving && (!state.paxStop._resolvingSince || _nowMsRes - state.paxStop._resolvingSince > 3000)) state.paxStop._resolving = false;
+        const _isResolvingPts = Boolean((state.paxFrom && state.paxFrom._resolving) || (state.paxTo && state.paxTo._resolving) || (state.paxStop && state.paxStop._resolving));
         const m = computeMetrics(state.paxFrom, state.paxTo, state.paxExtras);
         const _brText = m.badRoadApplied ? `${/^[🟡🔴🚧]/u.test(m.badRoadReason) ? m.badRoadReason.replace(/^([🟡🔴🚧])\s*/u, '$1 погана дорога ') : '🚧 погана дорога'} (+${m.badRoadSurcharge} ₴)` : '';
         const _statParts = [];
+        if (state.paxStop) _statParts.push('2 точки (А→Б→В)');
         if (m.pickupFee > 0) _statParts.push(`Подача +${m.pickupFee} ₴`);
         if (m.fixedApplied) _statParts.push(`📍 ${m.fixedVillageName}`);
         if (_brText) _statParts.push(_brText);
@@ -4195,6 +4327,15 @@
         renderUI(false);
         if (state.paxTo && paxMap) paxMap.setView([state.paxTo.lat, state.paxTo.lng], Math.max(paxMap.getZoom(), 16), { animate: true });
       });
+      const _pickStopBtn = document.getElementById('btnMapPickStop');
+      if (_pickStopBtn) {
+        _pickStopBtn.addEventListener('click', () => {
+          state.paxPinTarget = 'stop';
+          renderUI(false);
+          if (state.paxStop && paxMap) paxMap.setView([state.paxStop.lat, state.paxStop.lng], Math.max(paxMap.getZoom(), 16), { animate: true });
+          else showToast('Торкніться мапи, щоб поставити 2-гу точку (В)');
+        });
+      }
       document.getElementById('paxFromInput').addEventListener('focus', () => { state.paxPinTarget = 'from'; renderUI(false); });
       document.getElementById('paxToInput').addEventListener('focus', () => { state.paxPinTarget = 'to'; renderUI(false); });
             window.openQuickPhoneModal = function() {
@@ -4574,6 +4715,12 @@
         mtInp.addEventListener('focus', () => { window.__modalSearchTarget = 'to'; if (mtInp.value.trim().length >= 2) searchAddress(mtInp.value, 'to', true); else renderModalQuickList('to'); });
         mtInp.addEventListener('input', (e) => { window.__modalSearchTarget = 'to'; clearTimeout(debMt); debMt = setTimeout(() => searchAddress(e.target.value, 'to', true), 260); });
       }
+      const msInp = document.getElementById('modalStopInput');
+      let debMs = null;
+      if (msInp) {
+        msInp.addEventListener('focus', () => { window.__modalSearchTarget = 'stop'; if (msInp.value.trim().length >= 2) searchAddress(msInp.value, 'stop', true); else renderModalQuickList('stop'); });
+        msInp.addEventListener('input', (e) => { window.__modalSearchTarget = 'stop'; clearTimeout(debMs); debMs = setTimeout(() => searchAddress(e.target.value, 'stop', true), 260); });
+      }
       document.getElementById('paxFromInput').addEventListener('input', (e) => {
         document.getElementById('btnClearFrom').classList.toggle('hidden', !e.target.value);
         clearTimeout(debFrom);
@@ -4696,7 +4843,9 @@
           createdAt: new Date().toTimeString().slice(0, 5), createdAtMs: Date.now(),
           source: 'Додаток пасажира',
           from: { ...state.paxFrom },
-          to: { ...state.paxTo },
+          to: state.paxStop ? { ...state.paxTo, name: `${state.paxTo.name} → ${state.paxStop.name}` } : { ...state.paxTo },
+          stop: state.paxStop ? { ...state.paxStop } : null,
+          stopName: state.paxStop ? state.paxStop.name : '',
           extras: [...state.paxExtras],
           roundTrip: Boolean(m.isRoundTrip),
           pushSubscription: paxPushSub,
